@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { inputClass, labelClass, primaryButtonClass } from '../adminUi';
+import RefText from '../RefText';
 
 /** Step 1: title, category, pricing, delivery & assembly fee, description. */
 export default function EssentialsStep({ form, update, library, manageMode, defaultAssemblyFee }) {
@@ -45,15 +46,20 @@ export default function EssentialsStep({ form, update, library, manageMode, defa
                 <label htmlFor="pf-admin-ref" className={labelClass}>
                     Your reference (only shown in the admin)
                 </label>
-                <input
+                <textarea
                     id="pf-admin-ref"
-                    type="text"
-                    maxLength={80}
+                    rows={3}
+                    maxLength={500}
                     value={form.adminRef ?? ''}
                     onChange={(e) => update({ adminRef: e.target.value })}
-                    placeholder="e.g. Supplier code, warehouse bay, cost note"
+                    placeholder="e.g. Supplier code, warehouse bay, cost note, or the link to the source page"
                     className={inputClass}
                 />
+                {/https?:\/\//i.test(form.adminRef || '') && (
+                    <p className="mt-1 text-xs text-stone-600">
+                        Links: <RefText text={form.adminRef} />
+                    </p>
+                )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -5,6 +5,7 @@ import { api } from '../../../utils/api';
 import { validateSafeImageUrl } from '../../../utils/security';
 import { formatGBP } from '../../../../shared/pricing.js';
 import { inputClass } from '../adminUi';
+import RefText from '../RefText';
 
 const PAGE_SIZE = 30;
 
@@ -351,9 +352,12 @@ export default function InventoryList({
                                         {formatGBP(p.price)} · assembly {formatGBP(p.assemblyFee)}
                                     </p>
                                     {p.adminRef && (
-                                        <p className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 text-[11px] font-semibold max-w-full">
-                                            <Tag className="w-3 h-3 shrink-0" aria-hidden="true" />
-                                            <span className="truncate">Ref: {p.adminRef}</span>
+                                        <p className="mt-1 flex items-start gap-1 px-2 py-1 rounded-md bg-stone-100 text-stone-700 text-[11px] max-w-full">
+                                            <Tag className="w-3 h-3 shrink-0 mt-0.5" aria-hidden="true" />
+                                            <span className="min-w-0 line-clamp-3">
+                                                <span className="font-semibold">Ref: </span>
+                                                <RefText text={p.adminRef} />
+                                            </span>
                                         </p>
                                     )}
                                 </div>

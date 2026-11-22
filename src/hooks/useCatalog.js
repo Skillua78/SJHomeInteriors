@@ -26,7 +26,7 @@ export async function fetchProductDetail(id, { fresh = false } = {}) {
  * Server-driven catalogue: one page of product summaries at a time, filtered
  * and sorted by the API, plus category counts for navigation.
  */
-export function useCatalog({ category, subcategory, search, sort }) {
+export function useCatalog({ category, subcategory, search, sort, visibility = 'visible' }) {
     const [items, setItems] = useState([]);
     const [total, setTotal] = useState(0);
     const [nextOffset, setNextOffset] = useState(null);
@@ -56,6 +56,11 @@ export function useCatalog({ category, subcategory, search, sort }) {
                 limit: PAGE_SIZE,
                 offset,
             };
+            // Admins can look at hidden products on the shop page too.
+            if (visibility && visibility !== 'visible') {
+                params.includeHidden = 1;
+                params.visibility = visibility === 'hidden' ? 'hidden' : 'All';
+            }
             if (!offlineMode) {
                 try {
                     return await api.listProducts(params, { fresh });
@@ -67,7 +72,7 @@ export function useCatalog({ category, subcategory, search, sort }) {
             }
             return localListProducts(initialProducts, params);
         },
-        [category, subcategory, debouncedSearch, sort]
+        [category, subcategory, debouncedSearch, sort, visibility]
     );
 
     // First page whenever the filters change (or after refresh()).

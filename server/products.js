@@ -442,7 +442,7 @@ export function validateProduct(body) {
         isTrending: body.isTrending ? 1 : 0,
         isHidden: body.isHidden ? 1 : 0,
         // Only changed when the request includes it, so imports without it keep the old value.
-        adminRef: body.adminRef === undefined ? undefined : cleanText(body.adminRef, 80),
+        adminRef: body.adminRef === undefined ? undefined : cleanText(body.adminRef, 500),
         photoColorsInput,
         delivery: cleanText(body.delivery, 60),
         colors: stringArray(body.colors, 60, 60),

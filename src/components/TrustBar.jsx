@@ -1,4 +1,5 @@
 import { Store, Truck, CreditCard, PoundSterling } from 'lucide-react';
+import AdminEditButton from './admin/AdminEditButton';
 
 /** Payment methods in words, from what is actually switched on. */
 export function paymentSummary(paymentOptions) {
@@ -32,7 +33,7 @@ export function trustItems(siteSettings) {
  * Trust strip: a band under the hero ("band") or a compact grid inside the
  * product view ("compact").
  */
-export default function TrustBar({ siteSettings, variant = 'band', ready = true }) {
+export default function TrustBar({ siteSettings, variant = 'band', ready = true, onAdminEdit }) {
     const items = trustItems(siteSettings);
 
     if (variant === 'compact') {
@@ -52,7 +53,16 @@ export default function TrustBar({ siteSettings, variant = 'band', ready = true 
     }
 
     return (
-        <section aria-label="Why shop with us" className="bg-white border-b border-stone-200/80">
+        <section aria-label="Why shop with us" className="relative bg-white border-b border-stone-200/80">
+            {onAdminEdit && (
+                <div className="absolute right-3 -top-4 z-10">
+                    <AdminEditButton
+                        onEdit={onAdminEdit}
+                        view={{ tab: 'settings', section: 'delivery' }}
+                        label="Edit delivery & payments"
+                    />
+                </div>
+            )}
             <ul
                 className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 ${
                     ready ? '' : 'invisible'

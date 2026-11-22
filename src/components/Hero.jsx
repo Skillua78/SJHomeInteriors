@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ArrowRight, MapPin, ChevronLeft, ChevronRight, Sofa, Store, BadgeCheck } from 'lucide-react';
 import { validateSafeImageUrl } from '../utils/security';
 import { DEFAULT_HOME_TEXT } from '../data/defaultSettings';
+import AdminEditButton from './admin/AdminEditButton';
 
 const FALLBACK_SLIDE =
     'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1600&q=85';
@@ -17,7 +18,7 @@ const HIGHLIGHTS = [
  * Full-width showroom slideshow with the headline over it. Each photo fades in and
  * slowly pans (animate-pan-left / animate-pan-right in index.css).
  */
-export default function Hero({ onNavigate, siteSettings, ready = true }) {
+export default function Hero({ onNavigate, siteSettings, ready = true, onAdminEdit }) {
     const [currentSlide, setCurrentSlide] = useState(0);
     const [paused, setPaused] = useState(false);
     // Only download a slide once it is about to be shown, not all of them on page load.
@@ -104,6 +105,22 @@ export default function Hero({ onNavigate, siteSettings, ready = true }) {
                         ready ? 'opacity-100' : 'opacity-0'
                     }`}
                 >
+                    {onAdminEdit && (
+                        <div className="flex flex-wrap gap-2">
+                            <AdminEditButton
+                                onEdit={onAdminEdit}
+                                view={{ tab: 'settings', section: 'homepage' }}
+                                label="Edit text"
+                                tone="dark"
+                            />
+                            <AdminEditButton
+                                onEdit={onAdminEdit}
+                                view={{ tab: 'settings', section: 'hero-photos' }}
+                                label="Edit photos"
+                                tone="dark"
+                            />
+                        </div>
+                    )}
                     <p className="inline-flex items-center gap-2 text-gold text-xs sm:text-sm font-semibold tracking-wide">
                         <span className="w-6 h-px bg-gold" aria-hidden="true" />
                         {badgeText}

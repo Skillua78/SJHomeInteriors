@@ -2,6 +2,7 @@ import { MapPin, Phone, Mail, ShieldAlert, MessageCircle, Share2 } from 'lucide-
 import Logo from './Logo';
 import PaymentBadges from './ui/PaymentBadges';
 import { validateSafeHttpsUrl } from '../utils/security';
+import AdminEditButton from './admin/AdminEditButton';
 
 export function formatWhatsAppHref(raw) {
     if (!raw) return '';
@@ -161,8 +162,13 @@ export default function Footer({
 
                     {/* Column 4: Showroom Contact */}
                     <div>
-                        <h3 className="text-xs font-bold uppercase tracking-widest text-gold mb-4">
+                        <h3 className="text-xs font-bold uppercase tracking-widest text-gold mb-4 flex items-center gap-2">
                             Showroom & Contact
+                            <AdminEditButton
+                                onEdit={isAdmin ? onOpenStockManager : undefined}
+                                view={{ tab: 'settings', section: 'contact' }}
+                                tone="dark"
+                            />
                         </h3>
                         <ul className="space-y-1 text-sm text-stone-400">
                             <li className="flex items-start gap-2 py-2">

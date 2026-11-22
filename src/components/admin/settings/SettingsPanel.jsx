@@ -40,7 +40,7 @@ function Toggle({ label, checked, onChange, hint }) {
 
 function PaymentSettings({ form, set, stripeReady }) {
     return (
-        <section className={cardClass}>
+        <section id="admin-payment" className={`${cardClass} scroll-mt-4 transition-shadow`}>
             <div className="flex items-center justify-between gap-3">
                 <h3 className={sectionTitleClass}>Checkout &amp; payments</h3>
                 <span
@@ -228,7 +228,7 @@ function DeliveryBands({ form, set }) {
 
 function DeliverySettings({ form, set }) {
     return (
-        <section className={cardClass}>
+        <section id="admin-delivery" className={`${cardClass} scroll-mt-4 transition-shadow`}>
             <h3 className={sectionTitleClass}>Delivery &amp; assembly</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <TextField
@@ -290,7 +290,7 @@ function PromoSettings({ form, set }) {
     const end = form.promoEndDate ? new Date(form.promoEndDate) : null;
     const ended = end && !Number.isNaN(end.getTime()) && end.getTime() <= Date.now();
     return (
-        <section className={cardClass}>
+        <section id="admin-promo" className={`${cardClass} scroll-mt-4 transition-shadow`}>
             <h3 className={sectionTitleClass}>Promotion banner</h3>
             <Toggle
                 label="Show the promotion banner"
@@ -345,7 +345,7 @@ function PromoSettings({ form, set }) {
 
 function ContactSettings({ form, set }) {
     return (
-        <section className={cardClass}>
+        <section id="admin-contact" className={`${cardClass} scroll-mt-4 transition-shadow`}>
             <h3 className={sectionTitleClass}>Showroom contact &amp; social</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <TextField id="st-phone" label="Phone number" value={form.phone} onChange={(v) => set({ phone: v })} />
@@ -376,7 +376,7 @@ function ContactSettings({ form, set }) {
 
 function HomepageSettings({ form, set }) {
     return (
-        <section className={cardClass}>
+        <section id="admin-homepage" className={`${cardClass} scroll-mt-4 transition-shadow`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className={sectionTitleClass}>Home page text</h3>
                 <button
@@ -393,6 +393,24 @@ function HomepageSettings({ form, set }) {
                 onChange={(v) => set({ showHomeReviews: v })}
                 hint="When off, customers can still write a review from any product, or with the “Write a review” button at the bottom of the page. New reviews still wait for you in Reviews."
             />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <TextField
+                    id="st-cat-sub"
+                    label="Product section label"
+                    maxLength={80}
+                    value={form.catalogSubtitle}
+                    onChange={(v) => set({ catalogSubtitle: v })}
+                    placeholder="Showroom & Online Collection"
+                />
+                <TextField
+                    id="st-cat-title"
+                    label="Product section heading"
+                    maxLength={100}
+                    value={form.catalogTitle}
+                    onChange={(v) => set({ catalogTitle: v })}
+                    placeholder="Explore Our Furniture"
+                />
+            </div>
             <TextField id="st-ann" label="Announcement bar" maxLength={200} value={form.announcementText} onChange={(v) => set({ announcementText: v })} />
             <TextField id="st-badge" label="Hero badge" maxLength={80} value={form.heroBadge} onChange={(v) => set({ heroBadge: v })} />
             <TextField id="st-title" label="Hero headline" maxLength={140} value={form.heroTitle} onChange={(v) => set({ heroTitle: v })} />
@@ -436,7 +454,7 @@ function HeroSlidesSettings({ form, set, onError }) {
     };
 
     return (
-        <section className={cardClass}>
+        <section id="admin-hero-photos" className={`${cardClass} scroll-mt-4 transition-shadow`}>
             <h3 className={sectionTitleClass}>Home page slideshow</h3>
             <div className="flex flex-wrap gap-2">
                 <input

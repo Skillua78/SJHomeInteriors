@@ -51,6 +51,7 @@ export default function ProductCard({
 
     // At most two image badges so the photo stays the hero.
     const badges = [];
+    if (product.isHidden) badges.push({ text: 'Hidden', className: 'bg-amber-300 text-ink' });
     if (!available) badges.push({ text: 'Pre-order', className: 'bg-ink text-white' });
     else if (product.badge) badges.push({ text: product.badge, className: 'bg-ink text-white' });
     if (saving >= 1) badges.push({ text: 'Sale', className: 'bg-red-700 text-white' });

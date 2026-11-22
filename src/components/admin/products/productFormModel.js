@@ -184,7 +184,7 @@ export function formToPayload(form, editingId = null) {
         isTrending: Boolean(form.isTrending),
         isHidden: Boolean(form.isHidden),
         priceNeedsReview: Boolean(form.priceNeedsReview),
-        ...(typeof form.adminRef === 'string' ? { adminRef: sanitizeText(form.adminRef, 80) } : {}),
+        ...(typeof form.adminRef === 'string' ? { adminRef: sanitizeText(form.adminRef, 500) } : {}),
         delivery: sanitizeText(form.delivery, 60),
         colors: form.selectedColors,
         images,

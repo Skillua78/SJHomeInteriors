@@ -25,6 +25,7 @@ import FeedbackBar from './components/FeedbackBar';
 import CookieBanner from './components/CookieBanner';
 import LegalModals from './components/LegalModals';
 import Footer from './components/Footer';
+import AdminEditButton from './components/admin/AdminEditButton';
 
 // The admin dashboard is only downloaded when an administrator opens it.
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
@@ -68,11 +69,16 @@ export default function App() {
     const [reviews, setReviews] = useState([]);
     const [reviewStats, setReviewStats] = useState(null);
 
+    // Admins only: show hidden products on the shop page as well ('visible' | 'all' | 'hidden').
+    const [adminVisibility, setAdminVisibility] = useState('visible');
+    const [adminView, setAdminView] = useState(null); // { tab, section } to open the dashboard on
+
     const catalog = useCatalog({
         category: activeCategory,
         subcategory: activeSubcategory,
         search: searchQuery,
         sort: sortBy,
+        visibility: currentUser?.role === 'admin' ? adminVisibility : 'visible',
     });
     const { cart, count: cartCount, addItem, updateQty, removeItem, clear: clearCart, repriceFromQuote } =
         useCart();
@@ -193,11 +199,15 @@ export default function App() {
         setAdminLoaded(false);
     };
 
-    const openAdmin = () => {
+    /** @param view optional { tab, section } - ignored when called as a click handler. */
+    const openAdmin = (view) => {
         if (!isAdmin) return;
+        setAdminView(view && typeof view.tab === 'string' ? view : null);
         setAdminLoaded(true);
         setIsAdminOpen(true);
     };
+    // Passed to editable parts of the shop; undefined for customers, so no Edit buttons show.
+    const onAdminEdit = isAdmin ? openAdmin : undefined;
 
     const handleEditProduct = (product) => {
         if (!isAdmin) return;
@@ -257,6 +267,7 @@ export default function App() {
             {settingsReady && (
                 <PromoBanner
                     siteSettings={siteSettings}
+                    onAdminEdit={onAdminEdit}
                     onShopNow={() => {
                         navigate('home');
                         handleSelectCategory('All');
@@ -265,7 +276,12 @@ export default function App() {
                     }}
                 />
             )}
-            <AnnouncementBar onNavigate={navigate} siteSettings={siteSettings} ready={settingsReady} />
+            <AnnouncementBar
+                onNavigate={navigate}
+                siteSettings={siteSettings}
+                ready={settingsReady}
+                onAdminEdit={onAdminEdit}
+            />
 
             <Navbar
                 currentPage={currentPage}
@@ -284,8 +300,13 @@ export default function App() {
             <main id="main" className="flex-1">
                 {currentPage === 'home' && (
                     <>
-                        <Hero onNavigate={navigate} siteSettings={siteSettings} ready={settingsReady} />
-                        <TrustBar siteSettings={siteSettings} ready={settingsReady} />
+                        <Hero
+                            onNavigate={navigate}
+                            siteSettings={siteSettings}
+                            ready={settingsReady}
+                            onAdminEdit={onAdminEdit}
+                        />
+                        <TrustBar siteSettings={siteSettings} ready={settingsReady} onAdminEdit={onAdminEdit} />
                         <CategoryGrid
                             categories={catalog.facets.categories}
                             onSelectCategory={(cat) => {
@@ -303,12 +324,35 @@ export default function App() {
                                     <span className="text-xs font-bold uppercase tracking-widest text-bronze-deep">
                                         {siteSettings.catalogSubtitle || 'Showroom & Online Collection'}
                                     </span>
-                                    <h2 className="font-serif text-3xl sm:text-4xl font-semibold mt-1">
+                                    <h2 className="font-serif text-3xl sm:text-4xl font-semibold mt-1 flex flex-wrap items-center gap-3">
                                         {siteSettings.catalogTitle || 'Explore Our Furniture'}
+                                        <AdminEditButton
+                                            onEdit={onAdminEdit}
+                                            view={{ tab: 'settings', section: 'homepage' }}
+                                            label="Edit heading"
+                                        />
                                     </h2>
                                 </div>
 
-                                <div className="flex items-center gap-3">
+                                <div className="flex flex-wrap items-center gap-3">
+                                    {isAdmin && (
+                                        <>
+                                            <label htmlFor="admin-visibility" className="sr-only">
+                                                Admin: which products to show
+                                            </label>
+                                            <select
+                                                id="admin-visibility"
+                                                value={adminVisibility}
+                                                onChange={(e) => setAdminVisibility(e.target.value)}
+                                                title="Admin only: include products hidden from customers"
+                                                className="min-h-11 pl-4 pr-9 rounded-full text-sm font-semibold bg-amber-50 border border-amber-300 text-amber-950 hover:border-amber-600 transition"
+                                            >
+                                                <option value="visible">On website only</option>
+                                                <option value="all">On website + hidden</option>
+                                                <option value="hidden">Hidden only</option>
+                                            </select>
+                                        </>
+                                    )}
                                     {!catalog.loading && (
                                         <span className="text-sm text-stone-500 whitespace-nowrap" role="status">
                                             {catalog.total} {catalog.total === 1 ? 'item' : 'items'}
@@ -481,7 +525,7 @@ export default function App() {
                                 onAddReview={handleAddReview}
                                 products={catalog.items}
                                 currentUser={currentUser}
-                                onOpenAdmin={openAdmin}
+                                onOpenAdmin={() => openAdmin({ tab: 'reviews' })}
                             />
                         )}
                     </>
@@ -613,6 +657,8 @@ export default function App() {
                 onDeleteReview={(id) => reviewAction(() => api.deleteReview(id))}
                 initialEditProduct={adminEditTarget}
                 onClearInitialEdit={() => setAdminEditTarget(null)}
+                initialView={adminView}
+                onClearInitialView={() => setAdminView(null)}
             />
                 </Suspense>
             )}

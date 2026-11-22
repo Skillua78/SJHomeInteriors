@@ -59,9 +59,10 @@ Categories and colours
 11. For every colour or finish that is NOT in that list, add an entry to "colorHex" with a 6-digit hex code that best represents it, so we can show a swatch.
 
 Other fields
-12. Leave "images" as [] unless the notes include https image links.
+12. "images": up to 10 direct https links to the product's photos (the image files themselves, ending in .jpg, .jpeg, .png or .webp - not the web page). Take them from links in the notes, or, if you were given a product page link and can open it, from that page's product gallery, largest size first. Only use photos we are allowed to use (our own or our supplier's). Leave [] if there are none.
 13. Omit "stock", "badge" and "delivery" unless the notes state them.
 14. If an object already has an "id" (from our own export), keep it exactly as it is - that is how we update the existing product instead of creating a copy.
+15. "adminRef" (only our staff see it): ALWAYS fill this in with where the product came from - the full https link of the page the details or photos came from, plus the supplier name and supplier product code / SKU if known, e.g. "Supplier: Acme Beds, code AB-1042, https://example.com/products/ab-1042". If an existing "adminRef" is present, keep it and add any new source to it.
 
 JSON shape:
 {
@@ -76,7 +77,8 @@ JSON shape:
   "finishes": ["Chrome Feet"],
   "colorHex": { "Dusty Rose": "#C9A0A0", "Chrome Feet": "#B8BCC0" },
   "features": ["Gas-lift ottoman storage", "Wingback headboard", "Plush velvet upholstery"],
-  "images": [],
+  "images": ["https://supplier.example.com/images/kensington-grey-1.jpg"],
+  "adminRef": "Supplier: Example Beds, code KB-450, https://supplier.example.com/products/kensington",
   "variations": {
     "fabrics": ["Plush Velvet", "Naples"],
     "sizes": ["4ft 6in Double (135 × 190 cm)", "5ft King (150 × 200 cm)"],
@@ -238,7 +240,7 @@ export function normaliseImportedProduct(raw, known = {}, options = {}) {
             price: Math.round(price * 100) / 100,
             priceNeedsReview,
             isHidden,
-            ...(typeof raw.adminRef === 'string' ? { adminRef: raw.adminRef.slice(0, 80) } : {}),
+            ...(typeof raw.adminRef === 'string' ? { adminRef: raw.adminRef.slice(0, 500) } : {}),
             assemblyFeeOverride:
                 raw.assemblyFee === null || raw.assemblyFee === undefined || !Number.isFinite(assembly) || assembly < 0
                     ? null

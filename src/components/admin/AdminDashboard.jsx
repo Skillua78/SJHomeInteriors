@@ -47,6 +47,8 @@ export default function AdminDashboard({
     onDeleteReview,
     initialEditProduct,
     onClearInitialEdit,
+    initialView,
+    onClearInitialView,
     notifications,
     onRefreshNotifications,
 }) {
@@ -82,6 +84,33 @@ export default function AdminDashboard({
             onClearInitialEdit?.();
         }
     }, [isOpen, initialEditProduct, openInEditor, onClearInitialEdit]);
+
+    // Opened from an "Edit" shortcut on the shop: go to that tab, then bring the section into view.
+    const [pendingSection, setPendingSection] = useState(null);
+    useEffect(() => {
+        if (!isOpen || !initialView?.tab) return;
+        setTab(initialView.tab);
+        setPendingSection(initialView.section || null);
+        onClearInitialView?.();
+    }, [isOpen, initialView, onClearInitialView]);
+
+    useEffect(() => {
+        if (!isOpen || !pendingSection) return undefined;
+        let tries = 0;
+        const timer = setInterval(() => {
+            const el = document.getElementById(`admin-${pendingSection}`);
+            tries += 1;
+            if (!el && tries < 30) return;
+            clearInterval(timer);
+            setPendingSection(null);
+            if (!el) return;
+            el.scrollIntoView({ block: 'start' });
+            el.classList.add('ring-4', 'ring-amber-400');
+            setTimeout(() => el.classList.remove('ring-4', 'ring-amber-400'), 2200);
+            el.querySelector('input, textarea, select')?.focus({ preventScroll: true });
+        }, 100);
+        return () => clearInterval(timer);
+    }, [isOpen, pendingSection, tab]);
 
     useEffect(() => {
         if (!isOpen) return undefined;

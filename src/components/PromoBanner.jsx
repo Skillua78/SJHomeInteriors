@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Tag } from 'lucide-react';
 import { promoState } from '../utils/storefront';
+import AdminEditButton from './admin/AdminEditButton';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -9,7 +10,7 @@ const pad = (n) => String(n).padStart(2, '0');
  * The countdown runs to a real end date and the banner disappears when it is reached
  * (UK rules prohibit fake or resetting urgency timers).
  */
-export default function PromoBanner({ siteSettings, onShopNow }) {
+export default function PromoBanner({ siteSettings, onShopNow, onAdminEdit }) {
     const [now, setNow] = useState(() => Date.now());
     const state = promoState(siteSettings, now);
     const hasCountdown = Boolean(state?.parts);
@@ -83,6 +84,7 @@ export default function PromoBanner({ siteSettings, onShopNow }) {
                         </div>
                     )}
 
+                    <AdminEditButton onEdit={onAdminEdit} view={{ tab: 'settings', section: 'promo' }} tone="dark" />
                     {onShopNow && (
                         <button
                             type="button"
