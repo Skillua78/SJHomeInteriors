@@ -7,7 +7,7 @@
  * /migrations for anyone who prefers to apply it with wrangler.
  */
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 const TABLES = [
     `CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
@@ -134,6 +134,10 @@ const COLUMNS = {
         dim_summary: "TEXT NOT NULL DEFAULT ''",
         deleted_at: 'INTEGER DEFAULT NULL',
         schema_v: 'INTEGER NOT NULL DEFAULT 0',
+        // Admin-only: starred products sit at the top of the admin inventory list.
+        is_starred: 'INTEGER NOT NULL DEFAULT 0',
+        // Admin-only reference (supplier code, location, notes). Never sent to customers.
+        admin_ref: "TEXT NOT NULL DEFAULT ''",
     },
     reviews: {
         schema_v: 'INTEGER NOT NULL DEFAULT 0',

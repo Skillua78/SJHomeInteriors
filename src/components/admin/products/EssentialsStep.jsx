@@ -41,6 +41,21 @@ export default function EssentialsStep({ form, update, library, manageMode, defa
                 />
             </div>
 
+            <div>
+                <label htmlFor="pf-admin-ref" className={labelClass}>
+                    Your reference (only shown in the admin)
+                </label>
+                <input
+                    id="pf-admin-ref"
+                    type="text"
+                    maxLength={80}
+                    value={form.adminRef ?? ''}
+                    onChange={(e) => update({ adminRef: e.target.value })}
+                    placeholder="e.g. Supplier code, warehouse bay, cost note"
+                    className={inputClass}
+                />
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <div className="flex items-center justify-between mb-1">

@@ -37,6 +37,7 @@ export function emptyForm() {
         isTrending: false,
         isHidden: false,
         priceNeedsReview: false,
+        adminRef: '',
     };
 }
 
@@ -92,6 +93,8 @@ export function productToForm(product, { duplicate = false } = {}) {
         isTrending: Boolean(product.isTrending),
         isHidden: Boolean(product.isHidden),
         priceNeedsReview: Boolean(product.priceNeedsReview),
+        // undefined (not '') when unknown, so saving never wipes a reference it did not load.
+        adminRef: typeof product.adminRef === 'string' ? product.adminRef : undefined,
     };
 }
 
@@ -181,6 +184,7 @@ export function formToPayload(form, editingId = null) {
         isTrending: Boolean(form.isTrending),
         isHidden: Boolean(form.isHidden),
         priceNeedsReview: Boolean(form.priceNeedsReview),
+        ...(typeof form.adminRef === 'string' ? { adminRef: sanitizeText(form.adminRef, 80) } : {}),
         delivery: sanitizeText(form.delivery, 60),
         colors: form.selectedColors,
         images,

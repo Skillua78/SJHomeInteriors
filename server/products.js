@@ -17,7 +17,7 @@ import { OPTION_GROUPS, toPence, fromPence, resolveAssemblyFeePence } from '../s
 const SUMMARY_COLUMNS = `id, name, price, previous_price, substr(description, 1, 240) AS description,
     category, subcategory, badge, stock, is_popular, is_trending, delivery, colors_json,
     image, image_count, fabric_count, size_count, option_count, dim_summary, delivery_fee_pence,
-    is_hidden, color_images_json,
+    is_hidden, color_images_json, is_starred, admin_ref,
     json_extract(variations_json, '$.priceNeedsReview') AS price_needs_review,
     (SELECT AVG(rating) FROM reviews WHERE reviews.product_id = products.id AND reviews.verified = 1) AS rating_avg,
     (SELECT COUNT(*) FROM reviews WHERE reviews.product_id = products.id AND reviews.verified = 1) AS rating_count`;
@@ -45,8 +45,9 @@ function displayImage(url) {
     return typeof url === 'string' && !url.startsWith('data:') ? url : '';
 }
 
-export function mapSummary(row, defaultFeePence) {
-    return {
+/** @param admin include admin-only fields (star, reference); never for customers. */
+export function mapSummary(row, defaultFeePence, { admin = false } = {}) {
+    const summary = {
         id: row.id,
         name: row.name,
         price: Number(row.price),
@@ -75,6 +76,11 @@ export function mapSummary(row, defaultFeePence) {
             ? { average: Math.round(Number(row.rating_avg) * 10) / 10, count: Number(row.rating_count) }
             : null,
     };
+    if (admin) {
+        summary.starred = Boolean(row.is_starred);
+        summary.adminRef = row.admin_ref || '';
+    }
+    return summary;
 }
 
 /* ---------- reads ---------- */
@@ -110,7 +116,9 @@ export async function listProducts(env, params, defaultFeePence) {
         const like = `%${params.q.replace(/[\\%_]/g, '\\$&')}%`;
         where.push(
             `(name LIKE ?1 ESCAPE '\\' OR category LIKE ?1 ESCAPE '\\' OR subcategory LIKE ?1 ESCAPE '\\'
-              OR id LIKE ?1 ESCAPE '\\' OR description LIKE ?1 ESCAPE '\\')`.replaceAll(
+              OR id LIKE ?1 ESCAPE '\\' OR description LIKE ?1 ESCAPE '\\'${
+                  params.includeHidden ? " OR admin_ref LIKE ?1 ESCAPE '\\'" : ''
+              })`.replaceAll(
                 '?1',
                 `?${binds.length + 1}`
             )
@@ -118,7 +126,8 @@ export async function listProducts(env, params, defaultFeePence) {
         binds.push(like);
     }
 
-    const order = SORTS[params.sort] || SORTS.featured;
+    // Admins see their starred products first.
+    const order = `${params.includeHidden ? 'is_starred DESC, ' : ''}${SORTS[params.sort] || SORTS.featured}`;
     const whereSql = where.join(' AND ');
     const limit = params.limit;
     const offset = params.offset;
@@ -140,7 +149,7 @@ export async function listProducts(env, params, defaultFeePence) {
     const hasMore = rows.length > limit;
 
     return {
-        items: rows.slice(0, limit).map((r) => mapSummary(r, defaultFeePence)),
+        items: rows.slice(0, limit).map((r) => mapSummary(r, defaultFeePence, { admin: Boolean(params.includeHidden) })),
         nextOffset: hasMore ? offset + limit : null,
         total: count ? Number(count.results?.[0]?.n) || 0 : undefined,
     };
@@ -220,7 +229,7 @@ export async function getProduct(env, id, defaultFeePence, { includeHidden = fal
     ]);
     const row = productRes.results?.[0];
     if (!row) return null;
-    return buildFullProduct(row, optionRes.results || [], defaultFeePence);
+    return buildFullProduct(row, optionRes.results || [], defaultFeePence, { admin: includeHidden });
 }
 
 /** Every live product (hidden ones included) in full, for the admin JSON export. */
@@ -242,11 +251,11 @@ export async function exportProducts(env, defaultFeePence, { limit = 2000 } = {}
         optionsById.set(opt.product_id, rows);
     }
     return (productRes.results || []).map((row) =>
-        buildFullProduct(row, optionsById.get(row.id) || [], defaultFeePence)
+        buildFullProduct(row, optionsById.get(row.id) || [], defaultFeePence, { admin: true })
     );
 }
 
-function buildFullProduct(row, optionRows, defaultFeePence) {
+function buildFullProduct(row, optionRows, defaultFeePence, { admin = false } = {}) {
     const extras = parseJson(row.variations_json, {});
     const variations = {
         fabrics: [],
@@ -280,7 +289,8 @@ function buildFullProduct(row, optionRows, defaultFeePence) {
     variations.photoColors = photoColors;
     const summary = mapSummary(
         { ...row, description: row.description, price_needs_review: extras.priceNeedsReview },
-        defaultFeePence
+        defaultFeePence,
+        { admin }
     );
 
     return {
@@ -431,6 +441,8 @@ export function validateProduct(body) {
         isPopular: body.isPopular ? 1 : 0,
         isTrending: body.isTrending ? 1 : 0,
         isHidden: body.isHidden ? 1 : 0,
+        // Only changed when the request includes it, so imports without it keep the old value.
+        adminRef: body.adminRef === undefined ? undefined : cleanText(body.adminRef, 80),
         photoColorsInput,
         delivery: cleanText(body.delivery, 60),
         colors: stringArray(body.colors, 60, 60),
@@ -525,7 +537,11 @@ export async function saveProduct(env, id, p, { create }) {
                WHERE id = ?`
           ).bind(...values, id);
 
-    await env.DB.batch([...statements, upsert, ...optionStatements(env, id, p.options)]);
+    const refUpdate =
+        p.adminRef === undefined
+            ? []
+            : [env.DB.prepare('UPDATE products SET admin_ref = ? WHERE id = ?').bind(p.adminRef, id)];
+    await env.DB.batch([...statements, upsert, ...optionStatements(env, id, p.options), ...refUpdate]);
 }
 
 /** Soft delete so the admin "undo" can restore the product with its photos and options. */

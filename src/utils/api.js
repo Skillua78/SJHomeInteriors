@@ -155,6 +155,8 @@ export const api = {
     deleteOrder: (id, restock) =>
         request(`/api/orders${query({ id, restock: restock ? 1 : undefined })}`, { method: 'DELETE' }),
     exportProducts: () => request('/api/products?export=1', { fresh: true }),
+    setProductStarred: (id, starred) =>
+        request('/api/products', { method: 'PUT', body: { id, starOnly: true, starred } }),
     setProductHidden: (id, hidden) =>
         request('/api/products', { method: 'PUT', body: { id, hiddenOnly: true, hidden } }),
 

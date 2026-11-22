@@ -238,6 +238,7 @@ export function normaliseImportedProduct(raw, known = {}, options = {}) {
             price: Math.round(price * 100) / 100,
             priceNeedsReview,
             isHidden,
+            ...(typeof raw.adminRef === 'string' ? { adminRef: raw.adminRef.slice(0, 80) } : {}),
             assemblyFeeOverride:
                 raw.assemblyFee === null || raw.assemblyFee === undefined || !Number.isFinite(assembly) || assembly < 0
                     ? null
@@ -334,6 +335,7 @@ export function productToImportJson(product) {
         priceIsEstimate: Boolean(product.priceNeedsReview),
         previousPrice: product.previousPrice ?? null,
         isHidden: Boolean(product.isHidden),
+        ...(product.adminRef ? { adminRef: product.adminRef } : {}),
         category: product.category,
         subcategory: product.subcategory || '',
         description: product.description || '',
@@ -390,6 +392,7 @@ const money = (n) => (Number.isFinite(Number(n)) && n !== null && n !== '' ? Num
 export function buildInventoryCsv(products) {
     const header = [
         'ID',
+        'Reference',
         'Name',
         'Category',
         'Subcategory',
@@ -416,6 +419,7 @@ export function buildInventoryCsv(products) {
             .join(' · ') || (p.dimensions || []).join(' · ');
         return [
             p.id,
+            p.adminRef || '',
             p.name,
             p.category,
             p.subcategory,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Search, Copy, Edit3, Trash2, Plus, Minus, EyeOff, Eye, Loader2, Package, Download } from 'lucide-react';
+import { Search, Copy, Edit3, Trash2, Plus, Minus, EyeOff, Eye, Loader2, Package, Download, Star, Tag, X } from 'lucide-react';
 import { buildExportFile, buildInventoryCsv, downloadTextFile } from './importModel';
 import { api } from '../../../utils/api';
 import { validateSafeImageUrl } from '../../../utils/security';
@@ -64,17 +64,48 @@ export default function InventoryList({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [exporting, setExporting] = useState(false);
+    // Ticked products (kept while you search and filter), for exporting just those.
+    const [selected, setSelected] = useState(() => new Set());
+
+    const toggleSelected = (id) =>
+        setSelected((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    const allShownSelected = items.length > 0 && items.every((p) => selected.has(p.id));
+    const toggleAllShown = () =>
+        setSelected((prev) => {
+            const next = new Set(prev);
+            items.forEach((p) => (allShownSelected ? next.delete(p.id) : next.add(p.id)));
+            return next;
+        });
+
+    const toggleStar = async (product) => {
+        const next = !product.starred;
+        setItems((prev) => prev.map((p) => (p.id === product.id ? { ...p, starred: next } : p)));
+        try {
+            await api.setProductStarred(product.id, next);
+            load(0); // starred products move to the top
+        } catch (err) {
+            setItems((prev) => prev.map((p) => (p.id === product.id ? { ...p, starred: !next } : p)));
+            setError(err.message);
+        }
+    };
 
     const exportAll = async (format = 'json') => {
         setExporting(format);
         setError('');
         try {
-            const { products } = await api.exportProducts();
+            const { products: everything } = await api.exportProducts();
+            const products = selected.size ? everything.filter((p) => selected.has(p.id)) : everything;
             const date = new Date().toISOString().slice(0, 10);
+            const suffix = selected.size ? `-${products.length}-selected` : '';
             if (format === 'csv') {
-                downloadTextFile(`sj-inventory-${date}.csv`, buildInventoryCsv(products), 'text/csv;charset=utf-8');
+                downloadTextFile(`sj-inventory-${date}${suffix}.csv`, buildInventoryCsv(products), 'text/csv;charset=utf-8');
             } else {
-                downloadTextFile(`sj-products-${date}.json`, buildExportFile(products));
+                downloadTextFile(`sj-products-${date}${suffix}.json`, buildExportFile(products));
             }
         } catch (err) {
             setError(err.message);
@@ -139,7 +170,11 @@ export default function InventoryList({
                         type="button"
                         onClick={() => exportAll('csv')}
                         disabled={Boolean(exporting)}
-                        title="Download the whole inventory, hidden products included, as a spreadsheet"
+                        title={
+                            selected.size
+                                ? 'Download the ticked products as a spreadsheet'
+                                : 'Download the whole inventory, hidden products included, as a spreadsheet'
+                        }
                         className="px-3 py-1.5 rounded-full bg-white text-stone-700 border border-stone-300 hover:border-stone-500 text-[11px] font-bold flex items-center gap-1.5 transition disabled:opacity-60"
                     >
                         {exporting === 'csv' ? (
@@ -147,13 +182,17 @@ export default function InventoryList({
                         ) : (
                             <Download className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
-                        Export spreadsheet (CSV)
+                        {selected.size ? `Export ${selected.size} selected (CSV)` : 'Export spreadsheet (CSV)'}
                     </button>
                     <button
                         type="button"
                         onClick={() => exportAll('json')}
                         disabled={Boolean(exporting)}
-                        title="Download every product as a JSON file you can edit and import again"
+                        title={
+                            selected.size
+                                ? 'Download the ticked products as a JSON file you can edit and import again'
+                                : 'Download every product as a JSON file you can edit and import again'
+                        }
                         className="px-3 py-1.5 rounded-full bg-white text-stone-700 border border-stone-300 hover:border-stone-500 text-[11px] font-bold flex items-center gap-1.5 transition disabled:opacity-60"
                     >
                         {exporting === 'json' ? (
@@ -161,7 +200,7 @@ export default function InventoryList({
                         ) : (
                             <Download className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
-                        Export all (JSON)
+                        {selected.size ? `Export ${selected.size} selected (JSON)` : 'Export all (JSON)'}
                     </button>
                 </div>
                 {filtered && (
@@ -186,7 +225,7 @@ export default function InventoryList({
                         type="search"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search title, category or ID…"
+                        placeholder="Search title, category, ID or reference…"
                         aria-label="Search inventory"
                         className={`${inputClass} pl-9`}
                     />
@@ -228,6 +267,34 @@ export default function InventoryList({
                 </select>
             </div>
 
+            {items.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-600 px-1">
+                    <label className="inline-flex items-center gap-2 min-h-9 font-semibold text-ink cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={allShownSelected}
+                            onChange={toggleAllShown}
+                            className="w-4 h-4 accent-ink"
+                        />
+                        Select all shown
+                    </label>
+                    {selected.size > 0 && (
+                        <>
+                            <span role="status">
+                                {selected.size} selected for export
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setSelected(new Set())}
+                                className="inline-flex items-center gap-1 min-h-9 font-semibold text-bronze-deep hover:underline"
+                            >
+                                <X className="w-3 h-3" aria-hidden="true" /> Clear selection
+                            </button>
+                        </>
+                    )}
+                </div>
+            )}
+
             {error && (
                 <p role="alert" className="text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl p-3">
                     {error}
@@ -249,13 +316,20 @@ export default function InventoryList({
                             }`}
                         >
                             <div className="flex items-center gap-3 min-w-0">
+                                <input
+                                    type="checkbox"
+                                    checked={selected.has(p.id)}
+                                    onChange={() => toggleSelected(p.id)}
+                                    aria-label={`Select ${p.name} for export`}
+                                    className="w-4 h-4 shrink-0 accent-ink cursor-pointer"
+                                />
                                 <img
                                     src={validateSafeImageUrl(p.image) || undefined}
                                     alt=""
                                     loading="lazy"
                                     className={`w-12 h-12 rounded-xl object-cover bg-stone-100 shrink-0 ${p.isHidden ? 'opacity-50' : ''}`}
                                 />
-                                <div className="min-w-0">
+                                <div className="min-w-0 flex-1">
                                     <p className="text-[11px] font-bold uppercase text-bronze-deep truncate">
                                         {p.category}
                                         {p.subcategory ? ` · ${p.subcategory}` : ''}
@@ -276,7 +350,26 @@ export default function InventoryList({
                                     <p className="text-xs text-stone-500">
                                         {formatGBP(p.price)} · assembly {formatGBP(p.assemblyFee)}
                                     </p>
+                                    {p.adminRef && (
+                                        <p className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 text-[11px] font-semibold max-w-full">
+                                            <Tag className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                            <span className="truncate">Ref: {p.adminRef}</span>
+                                        </p>
+                                    )}
                                 </div>
+                                <button
+                                    type="button"
+                                    onClick={() => toggleStar(p)}
+                                    aria-pressed={Boolean(p.starred)}
+                                    aria-label={p.starred ? `Unstar ${p.name}` : `Star ${p.name} (keep it at the top)`}
+                                    title={p.starred ? 'Starred: shown at the top' : 'Star to keep at the top'}
+                                    className="shrink-0 w-10 h-10 -mr-1 rounded-full flex items-center justify-center hover:bg-amber-50"
+                                >
+                                    <Star
+                                        className={`w-5 h-5 ${p.starred ? 'fill-amber-400 text-amber-500' : 'text-stone-300'}`}
+                                        aria-hidden="true"
+                                    />
+                                </button>
                             </div>
 
                             <div className="flex items-center gap-1.5 flex-wrap">

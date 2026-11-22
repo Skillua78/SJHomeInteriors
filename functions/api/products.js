@@ -125,6 +125,12 @@ export async function onRequestPut({ request, env }) {
         return json({ success: true, id, hidden: Boolean(hidden) });
     }
 
+    if (body.starOnly) {
+        const starred = body.starred ? 1 : 0;
+        await env.DB.prepare('UPDATE products SET is_starred = ? WHERE id = ?').bind(starred, id).run();
+        return json({ success: true, id, starred: Boolean(starred) });
+    }
+
     if (body.stockOnly) {
         let stock = null;
         if (body.stock !== null && body.stock !== undefined && body.stock !== '') {
