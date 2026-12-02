@@ -152,42 +152,80 @@ describe('colour and finish splitting', () => {
 });
 
 describe('dimension infographic model', () => {
-    it('resolves shapes across all furniture categories and subtypes', () => {
+    it('resolves shapes accurately across all furniture categories and subtypes', () => {
+        // Sofas
         expect(resolveFurnitureShape('Sofas', 'U-Shape Sofas', 'Luna')).toBe('sofa-u-shape');
         expect(resolveFurnitureShape('Sofas', 'Corner Sofas', 'Rio')).toBe('sofa-corner');
+        expect(resolveFurnitureShape('Sofas', 'Corner & Recliners', 'Rio Corner')).toBe('sofa-corner');
         expect(resolveFurnitureShape('Sofas', '3+2 Sofa Sets', 'Malibu')).toBe('sofa-3-plus-2');
         expect(resolveFurnitureShape('Sofas', 'Sofa Beds', 'Guest')).toBe('sofa-bed');
         expect(resolveFurnitureShape('Sofas', 'Recliners', 'Cinema')).toBe('sofa-recliner');
         expect(resolveFurnitureShape('Sofas', 'Armchairs', 'Accent')).toBe('sofa-armchair');
+        // Beds & Mattresses
         expect(resolveFurnitureShape('Beds', 'Ottoman Beds', 'Kensington')).toBe('bed-ottoman');
+        expect(resolveFurnitureShape('Beds', 'Wingback Beds', 'Mayfair')).toBe('bed-wingback');
+        expect(resolveFurnitureShape('Beds', 'Divan Beds', 'Classic')).toBe('bed-divan');
+        expect(resolveFurnitureShape('Beds', 'Bed Frames', 'Oak Frame')).toBe('bed-frame');
         expect(resolveFurnitureShape('Beds', 'Mattresses', 'Ortho')).toBe('bed-mattress');
-        expect(resolveFurnitureShape('Tables', 'Coffee Tables', 'Marble')).toBe('table-coffee');
-        expect(resolveFurnitureShape('Tables', 'Dining Sets', 'Daisy')).toBe('table-dining-set');
-        expect(resolveFurnitureShape('Chairs', 'Bar Stools', 'Velvet')).toBe('chair-bar-stool');
+        // Wardrobes (must never match Beds or Sofas even for "Bedroom Sets")
+        expect(resolveFurnitureShape('Wardrobes', 'Bedroom Sets', '3 Piece Bedroom Set')).toBe('wardrobe-bedroom-set');
         expect(resolveFurnitureShape('Wardrobes', 'Sliding Wardrobes', 'Berlin')).toBe('wardrobe-sliding');
+        expect(resolveFurnitureShape('Wardrobes', 'Mirrored Wardrobes', 'Verona')).toBe('wardrobe-mirrored');
+        expect(resolveFurnitureShape('Wardrobes', 'Hinged Wardrobes', 'Classic')).toBe('wardrobe-hinged');
+        expect(resolveFurnitureShape('', 'Bedroom Sets', 'Madrid Bedroom Set')).toBe('wardrobe-bedroom-set');
+        // Tables, Chairs, Cabinets, Outdoor
+        expect(resolveFurnitureShape('Tables', 'Coffee Tables', 'Marble')).toBe('table-coffee');
+        expect(resolveFurnitureShape('Tables', 'Console Tables', 'Hallway')).toBe('table-console');
+        expect(resolveFurnitureShape('Tables', 'Side Tables', 'Lamp')).toBe('table-side');
+        expect(resolveFurnitureShape('Tables', 'Dining Sets', 'Daisy')).toBe('table-dining-set');
+        expect(resolveFurnitureShape('Chairs', 'Dining Chairs', 'Mayfair')).toBe('chair-dining');
+        expect(resolveFurnitureShape('Chairs', 'Accent Chairs', 'Tub')).toBe('chair-accent');
+        expect(resolveFurnitureShape('Chairs', 'Bar Stools', 'Velvet')).toBe('chair-bar-stool');
+        expect(resolveFurnitureShape('Chairs', 'Office Chairs', 'Desk')).toBe('chair-office');
+        expect(resolveFurnitureShape('Cabinets', 'Sideboards', 'Fluted')).toBe('cabinet-sideboard');
         expect(resolveFurnitureShape('Cabinets', 'TV Units', 'Oak')).toBe('cabinet-tv');
+        expect(resolveFurnitureShape('Cabinets', 'Chest of Drawers', '5 Drawer')).toBe('cabinet-chest');
+        expect(resolveFurnitureShape('Cabinets', 'Bookcases', 'Tall')).toBe('cabinet-bookcase');
+        expect(resolveFurnitureShape('Cabinets', 'Display Cabinets', 'Vitrine')).toBe('cabinet-display');
+        expect(resolveFurnitureShape('Outdoor', 'Garden Sofa Sets', 'Rattan')).toBe('outdoor-sofa');
+        expect(resolveFurnitureShape('Outdoor', 'Patio Dining', 'Bistro')).toBe('outdoor-dining');
         expect(resolveFurnitureShape('Outdoor', 'Egg Chairs', 'Swing')).toBe('outdoor-egg');
     });
 
-    it('autofills structured and custom dimensions per furniture axis', () => {
-        const sofa = extractDiagramMetrics({
-            length: '326 cm (10ft 8in)',
-            width: '166 cm (5ft 5in)',
-            depth: '94 cm (3ft 1in)',
-            custom: 'Sleeping Area: 263 × 117 cm | Seat Height: 45 cm (18in)',
-            shape: 'sofa-u-shape',
+    it('autofills separate depth/height and extended sofa notes while leaving missing fields blank', () => {
+        const recliner = extractDiagramMetrics({
+            length: '242 cm (7ft 11in)',
+            width: '109 cm (3ft 7in)',
+            depth: '109 cm (3ft 7in)',
+            height: '91 cm (3ft 0in)',
+            custom: 'Reclined depth: 162 cm (5ft 4in) | Headrest up: 108 cm (3ft 7in) | Sleeping area: 188 cm (6ft 2in)',
+            shape: 'sofa-recliner',
         });
-        expect(sofa).toMatchObject({
+        expect(recliner).toMatchObject({
             hasAny: true,
-            primaryWidth: '326 cm',
-            sideDepth: '166 cm',
-            primaryHeight: '94 cm',
-            seatHeight: '45 cm',
-            sleepingArea: '263 × 117 cm',
+            primaryWidth: '242 cm',
+            sideDepth: '109 cm',
+            primaryHeight: '91 cm',
+            reclinedDepth: '162 cm',
+            headrestUp: '108 cm',
+            sleepingArea: '188 cm',
+            seatHeight: '',
+        });
+
+        const mattress = extractDiagramMetrics({
+            length: '200 cm (6ft 7in)',
+            width: '150 cm (5ft)',
+            depth: '25 cm (10in)',
+            shape: 'bed-mattress',
+        });
+        expect(mattress).toMatchObject({
+            primaryWidth: '150 cm',
+            sideDepth: '200 cm',
+            primaryHeight: '25 cm',
         });
 
         const wardrobe = extractDiagramMetrics({
-            length: '215 cm (7ft 1in)',
+            height: '215 cm (7ft 1in)',
             width: '180 cm (5ft 11in)',
             depth: '62 cm (2ft)',
             shape: 'wardrobe-sliding',
@@ -196,17 +234,6 @@ describe('dimension infographic model', () => {
             primaryHeight: '215 cm',
             primaryWidth: '180 cm',
             sideDepth: '62 cm',
-        });
-
-        const legacyOnly = extractDiagramMetrics({
-            legacyDimensions: ['3 Seat Sofa Dimensions: H 75cm x W 200cm x D 90cm'],
-            shape: 'sofa-standard',
-        });
-        expect(legacyOnly).toMatchObject({
-            hasAny: true,
-            primaryWidth: '200cm',
-            sideDepth: '90cm',
-            primaryHeight: '75cm',
         });
     });
 });

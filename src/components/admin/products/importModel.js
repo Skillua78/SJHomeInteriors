@@ -195,6 +195,7 @@ export function normaliseImportedProduct(raw, known = {}, options = {}) {
         length: sanitizeText(String(d.length ?? ''), 60),
         width: sanitizeText(String(d.width ?? ''), 60),
         depth: sanitizeText(String(d.depth ?? ''), 60),
+        height: sanitizeText(String(d.height ?? ''), 60),
         custom: sanitizeText(String(d.custom ?? ''), 200),
     });
     const bySize = {};
@@ -208,6 +209,7 @@ export function normaliseImportedProduct(raw, known = {}, options = {}) {
                   length: raw.length,
                   width: raw.width,
                   depth: raw.depth,
+                  height: raw.height,
                   custom: list(raw.dimensions).join(' | '),
               }),
         bySize,

@@ -7,7 +7,7 @@ import { sanitizeText, validateSafeImageUrl } from '../../../utils/security';
 export const MAX_PHOTOS = 10;
 export const VARIATION_FIELDS = ['fabrics', 'sizes', 'mattresses', 'liftOptions'];
 
-const emptyDimension = () => ({ length: '', width: '', depth: '', custom: '' });
+const emptyDimension = () => ({ length: '', width: '', depth: '', height: '', custom: '' });
 
 export function emptyForm() {
     return {
@@ -164,6 +164,7 @@ export function formToPayload(form, editingId = null) {
         def.length ? `Length: ${def.length}` : '',
         def.width ? `Width: ${def.width}` : '',
         def.depth ? `Depth: ${def.depth}` : '',
+        def.height ? `Height: ${def.height}` : '',
     ]
         .filter(Boolean)
         .join(' | ');

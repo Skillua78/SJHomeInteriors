@@ -342,6 +342,7 @@ function cleanDimension(raw) {
         length: cleanText(d.length, 60),
         width: cleanText(d.width, 60),
         depth: cleanText(d.depth, 60),
+        height: cleanText(d.height, 60),
         custom: cleanText(d.custom, 200),
     };
 }

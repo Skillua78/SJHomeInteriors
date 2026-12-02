@@ -17,16 +17,27 @@ export default function DimensionsBox({
     const length = forSize.length || fallback.length || '';
     const width = forSize.width || fallback.width || '';
     const depth = forSize.depth || fallback.depth || '';
+    const height = forSize.height || fallback.height || '';
 
     const dim = {
         Length: length,
         Width: width,
-        'Depth / height': depth,
+        Depth: depth,
+        Height: height,
     };
     const note = forSize.custom || fallback.custom || '';
     const cells = Object.entries(dim).filter(([, value]) => value);
 
     if (cells.length === 0 && !note && legacyDimensions.length === 0) return null;
+
+    const gridCols =
+        cells.length >= 4
+            ? 'grid-cols-2 sm:grid-cols-4'
+            : cells.length === 3
+              ? 'grid-cols-3'
+              : cells.length === 2
+                ? 'grid-cols-2'
+                : 'grid-cols-1';
 
     return (
         <div className="p-4 rounded-2xl bg-cream border border-stone-200/80 space-y-2.5">
@@ -36,7 +47,7 @@ export default function DimensionsBox({
             </h4>
 
             {cells.length > 0 && (
-                <dl className="grid grid-cols-3 gap-2 text-center">
+                <dl className={`grid ${gridCols} gap-2 text-center`}>
                     {cells.map(([label, value]) => (
                         <div key={label} className="p-2 rounded-xl bg-white border border-stone-200/80">
                             <dt className="text-[10px] uppercase text-stone-500 font-bold">{label}</dt>
@@ -67,6 +78,7 @@ export default function DimensionsBox({
                 length={length}
                 width={width}
                 depth={depth}
+                height={height}
                 custom={note}
                 legacyDimensions={legacyDimensions}
             />

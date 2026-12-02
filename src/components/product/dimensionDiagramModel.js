@@ -1,8 +1,8 @@
 /**
  * Pure helpers for the product dimension infographic:
  * - Maps category / subcategory / product name to a specific furniture blueprint shape
- * - Parses structuredDimensions, custom notes, and legacyDimensions into labeled callouts
- *   for each physical axis (horizontal, vertical, depth, seat height, sleeping area, etc.)
+ * - Parses structuredDimensions (length, width, depth, height), custom notes, and legacyDimensions
+ *   into labeled callouts for each physical axis, leaving unavailable measurements blank.
  */
 
 export const SHAPE_LABELS = {
@@ -42,103 +42,104 @@ export const SHAPE_LABELS = {
     'generic-box': 'Furniture Guide',
 };
 
-/** Resolve which blueprint silhouette best matches a product's category, subcategory, and name. */
+function resolveWardrobeSubtype(text) {
+    if (/\bbedroom\s*sets?\b/.test(text) || /\b3\s*piece\b|\b4\s*piece\b/.test(text)) return 'wardrobe-bedroom-set';
+    if (/\bmirror/.test(text)) return 'wardrobe-mirrored';
+    if (/\bsliding\b/.test(text)) return 'wardrobe-sliding';
+    return 'wardrobe-hinged';
+}
+
+function resolveSofaSubtype(text) {
+    if (/\bu[-\s]?shape\b/.test(text)) return 'sofa-u-shape';
+    if (/\b3\s*[+&]\s*2\b|\b3\s*and\s*2\b|\bsofa\s*sets?\b/.test(text)) return 'sofa-3-plus-2';
+    if (/\bcorner\b|\bl[-\s]?shape\b|\bchaise\b/.test(text)) return 'sofa-corner';
+    if (/\bsofa\s*beds?\b|\bsofabeds?\b|\bsleepers?\b/.test(text)) return 'sofa-bed';
+    if (/\breclin/.test(text)) return 'sofa-recliner';
+    if (/\barmchairs?\b|\b1[-\s]?seaters?\b/.test(text)) return 'sofa-armchair';
+    return 'sofa-standard';
+}
+
+function resolveBedSubtype(sub, name, text) {
+    if (/\bmattress(?:es)?\b/.test(sub) || (/\bmattress(?:es)?\b/.test(name) && !/\bbeds?\b/.test(name))) {
+        return 'bed-mattress';
+    }
+    if (/\bottoman\b|\bgas[-\s]?lift\b/.test(text)) return 'bed-ottoman';
+    if (/\bwingback\b|\bwinged\b/.test(text)) return 'bed-wingback';
+    if (/\bdivan\b/.test(text)) return 'bed-divan';
+    return 'bed-frame';
+}
+
+function resolveTableSubtype(sub, text) {
+    if (/\bdining\s*sets?\b|\bwith\s*\d*\s*chairs?\b|\btable\s*(?:and|&|\+)\s*\d*\s*chairs?\b/.test(text)) {
+        return 'table-dining-set';
+    }
+    if (/\bcoffee\b/.test(text)) return 'table-coffee';
+    if (/\bconsole\b/.test(text)) return 'table-console';
+    if (/\bside\b|\blamp\b|\bbedside\b|\bnest\b/.test(text)) return 'table-side';
+    if (/\bdining\b/.test(sub)) return 'table-dining';
+    return 'table-dining';
+}
+
+function resolveChairSubtype(text) {
+    if (/\bbar\s*stools?\b|\bstools?\b/.test(text)) return 'chair-bar-stool';
+    if (/\boffice\b|\bdesk\s*chairs?\b|\bswivel\b/.test(text)) return 'chair-office';
+    if (/\baccent\b|\btub\b|\blounge\b|\barmchairs?\b|\boccasional\b/.test(text)) return 'chair-accent';
+    return 'chair-dining';
+}
+
+function resolveCabinetSubtype(text) {
+    if (/\btv\b|\bmedia\b/.test(text)) return 'cabinet-tv';
+    if (/\bchests?\b|\bdrawers?\b/.test(text)) return 'cabinet-chest';
+    if (/\bbookcases?\b|\bbookshel(?:f|ves)\b|\bshelving\b/.test(text)) return 'cabinet-bookcase';
+    if (/\bdisplay\b|\bvitrine\b|\bglass\s*cabinets?\b/.test(text)) return 'cabinet-display';
+    return 'cabinet-sideboard';
+}
+
+function resolveOutdoorSubtype(text) {
+    if (/\begg\b/.test(text)) return 'outdoor-egg';
+    if (/\bdining\b|\bpatio\b|\bbistro\b/.test(text)) return 'outdoor-dining';
+    return 'outdoor-sofa';
+}
+
+/**
+ * Resolve which blueprint silhouette best matches a product's category, subcategory, and name.
+ * Checks explicit `category` FIRST so e.g. "Wardrobes / Bedroom Sets" never falsely matches "Beds" or "Sofas".
+ */
 export function resolveFurnitureShape(category = '', subcategory = '', productName = '') {
-    const cat = String(category || '').toLowerCase();
-    const sub = String(subcategory || '').toLowerCase();
-    const name = String(productName || '').toLowerCase();
-    const text = `${sub} ${name}`;
+    const cat = String(category || '').trim().toLowerCase();
+    const sub = String(subcategory || '').trim().toLowerCase();
+    const name = String(productName || '').trim().toLowerCase();
+    const text = `${sub} ${name}`.trim();
 
-    // Outdoor first so "Garden Sofa Sets" and "Egg Chairs" match outdoor silhouettes
-    if (cat.includes('outdoor') || text.includes('garden') || text.includes('patio') || text.includes('egg chair')) {
-        if (text.includes('egg')) return 'outdoor-egg';
-        if (text.includes('dining') || text.includes('patio') || text.includes('bistro')) return 'outdoor-dining';
-        return 'outdoor-sofa';
+    // 1. Primary dispatch by explicit category
+    if (/\bwardrobes?\b/.test(cat)) return resolveWardrobeSubtype(text);
+    if (/\bcabinets?\b|\bstorage\b/.test(cat)) return resolveCabinetSubtype(text);
+    if (/\btables?\b|\bdining\b/.test(cat)) return resolveTableSubtype(sub, text);
+    if (/\bchairs?\b|\bstools?\b/.test(cat)) return resolveChairSubtype(text);
+    if (/\bbeds?\b|\bmattress/.test(cat)) return resolveBedSubtype(sub, name, text);
+    if (/\bsofas?\b|\bsettees?\b|\bseating\b/.test(cat)) return resolveSofaSubtype(text);
+    if (/\boutdoor\b|\bgarden\b/.test(cat)) return resolveOutdoorSubtype(text);
+
+    // 2. Fallback dispatch by subcategory / product name (word-bounded so "bedroom" never matches "bed")
+    if (/\bbedroom\s*sets?\b|\bwardrobes?\b/.test(text)) return resolveWardrobeSubtype(text);
+    if (/\begg\s*chairs?\b|\bgarden\b|\bpatio\b/.test(text)) return resolveOutdoorSubtype(text);
+    if (/\bmattress(?:es)?\b|\bbeds?\b/.test(text) && !/\bsofa\s*beds?\b|\bsofabeds?\b|\bbedside\b/.test(text)) {
+        return resolveBedSubtype(sub, name, text);
     }
-
-    // Sofas
-    if (cat.includes('sofa') || sub.includes('sofa') || sub.includes('recliner') || sub.includes('armchair')) {
-        if (text.includes('u-shape') || text.includes('u shape')) return 'sofa-u-shape';
-        if (text.includes('3+2') || text.includes('3 + 2') || text.includes('3 & 2') || text.includes('sofa set')) {
-            return 'sofa-3-plus-2';
-        }
-        if (text.includes('corner') || text.includes('l-shape') || text.includes('l shape') || text.includes('chaise')) {
-            return 'sofa-corner';
-        }
-        if (text.includes('sofa bed') || text.includes('sofabed') || text.includes('sleeper')) return 'sofa-bed';
-        if (text.includes('recliner') || text.includes('reclining')) return 'sofa-recliner';
-        if (text.includes('armchair') || text.includes('1 seater') || text.includes('1-seater')) return 'sofa-armchair';
-        return 'sofa-standard';
-    }
-
-    // Beds & Mattresses
-    if (cat.includes('bed') || sub.includes('bed') || sub.includes('mattress') || name.includes('mattress')) {
-        if (sub.includes('mattress') || (name.includes('mattress') && !name.includes('bed'))) return 'bed-mattress';
-        if (text.includes('ottoman') || text.includes('gas-lift') || text.includes('gas lift')) return 'bed-ottoman';
-        if (text.includes('wingback')) return 'bed-wingback';
-        if (text.includes('divan')) return 'bed-divan';
-        return 'bed-frame';
-    }
-
-    // Tables
-    if (cat.includes('table') || sub.includes('table') || sub.includes('dining set')) {
-        if (sub.includes('dining set') || text.includes('dining set') || text.includes('with chairs')) {
-            return 'table-dining-set';
-        }
-        if (text.includes('coffee')) return 'table-coffee';
-        if (text.includes('console')) return 'table-console';
-        if (text.includes('side') || text.includes('lamp') || text.includes('bedside') || text.includes('nest')) {
-            return 'table-side';
-        }
-        return 'table-dining';
-    }
-
-    // Chairs
-    if (cat.includes('chair') || sub.includes('chair') || sub.includes('stool')) {
-        if (text.includes('bar stool') || text.includes('stool')) return 'chair-bar-stool';
-        if (text.includes('office') || text.includes('desk chair') || text.includes('swivel')) return 'chair-office';
-        if (text.includes('accent') || text.includes('tub') || text.includes('lounge') || text.includes('armchair')) {
-            return 'chair-accent';
-        }
-        return 'chair-dining';
-    }
-
-    // Wardrobes
-    if (cat.includes('wardrobe') || sub.includes('wardrobe') || sub.includes('bedroom set')) {
-        if (text.includes('bedroom set')) return 'wardrobe-bedroom-set';
-        if (text.includes('mirror')) return 'wardrobe-mirrored';
-        if (text.includes('sliding')) return 'wardrobe-sliding';
-        return 'wardrobe-hinged';
-    }
-
-    // Cabinets & Storage
-    if (
-        cat.includes('cabinet') ||
-        cat.includes('storage') ||
-        sub.includes('sideboard') ||
-        sub.includes('tv unit') ||
-        sub.includes('drawer') ||
-        sub.includes('bookcase')
-    ) {
-        if (text.includes('tv') || text.includes('media')) return 'cabinet-tv';
-        if (text.includes('chest') || text.includes('drawer')) return 'cabinet-chest';
-        if (text.includes('bookcase') || text.includes('bookshelf') || text.includes('shelving')) {
-            return 'cabinet-bookcase';
-        }
-        if (text.includes('display') || text.includes('vitrine') || text.includes('glass cabinet')) {
-            return 'cabinet-display';
-        }
-        return 'cabinet-sideboard';
+    if (/\bsofas?\b|\bsofabeds?\b|\bcorner\b|\bu[-\s]?shape\b|\breclin/.test(text)) return resolveSofaSubtype(text);
+    if (/\btables?\b|\bdining\s*sets?\b/.test(text)) return resolveTableSubtype(sub, text);
+    if (/\bchairs?\b|\bstools?\b/.test(text)) return resolveChairSubtype(text);
+    if (/\bsideboards?\b|\btv\s*units?\b|\bchests?\b|\bbookcases?\b|\bdisplay\s*cabinets?\b/.test(text)) {
+        return resolveCabinetSubtype(text);
     }
 
     return 'generic-box';
 }
 
-/** Shorten a dual measurement like "205 cm (6ft 9in)" to "205 cm" for tight SVG arrows. */
+/** Shorten a dual measurement like "205 cm (6ft 9in)" to "205 cm" for crisp SVG callout arrows. */
 export function compactMeasure(raw) {
     const clean = String(raw || '').trim();
     if (!clean) return '';
-    // Keep up to the first parenthetical if the string is long
     const short = clean.replace(/\s*\([^)]*\)\s*/g, '').trim();
     return short.length <= 22 ? short : short.slice(0, 20).trimEnd() + '…';
 }
@@ -148,47 +149,50 @@ function matchValue(text, regex) {
     return m ? m[1].trim() : '';
 }
 
+const SINGLE_DIM = '([0-9]+(?:\\.[0-9]+)?\\s*(?:cm|mm|m|in|ft|")(?:\\s*\\([^)]*\\))?)';
+const AREA_OR_DIM =
+    '([0-9]+(?:\\.[0-9]+)?(?:\\s*[×x]\\s*[0-9]+(?:\\.[0-9]+)?)?\\s*(?:cm|mm|m|in|ft|")(?:\\s*\\([^)]*\\))?)';
+
 /**
  * Parse raw dimension text (legacyDimensions or custom note) for named measurements.
- * Handles formats like:
- *   "Length: 326 cm (10ft 8in) | Width: 166 cm (5ft 5in) | Depth: 94 cm (3ft 1in)"
+ * Handles structured notes such as:
+ *   "Reclined depth: 162 cm (5ft 4in) | Headrest up: 108 cm (3ft 7in) | Sleeping area: 188 cm (6ft 2in)"
+ *   "Sleeping Area: 263 × 117 cm | Seat Height: 45 cm (18in)"
  *   "H 75cm x W 200cm x D 90cm"
- *   "Seat Height: 45 cm (18in)"
- *   "Sleeping Area: 263 × 117 cm"
  */
 function parseExtraMeasures(text) {
     const src = String(text || '');
     const out = {};
 
-    out.length = matchValue(src, /(?:^|[|,•;\n])\s*(?:length|l)\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|m|in|ft|")(?:\s*\([^)]*\))?)/i);
-    out.width = matchValue(src, /(?:^|[|,•;\n])\s*(?:width|w)\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|m|in|ft|")(?:\s*\([^)]*\))?)/i);
-    out.depth = matchValue(src, /(?:^|[|,•;\n])\s*(?:depth|d)\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|m|in|ft|")(?:\s*\([^)]*\))?)/i);
-    out.height = matchValue(src, /(?:^|[|,•;\n])\s*(?:height|h)\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|m|in|ft|")(?:\s*\([^)]*\))?)/i);
+    out.length = matchValue(src, new RegExp(`(?:^|[|,•;\\n])\\s*(?:length|l)\\s*[:=]?\\s*${SINGLE_DIM}`, 'i'));
+    out.width = matchValue(src, new RegExp(`(?:^|[|,•;\\n])\\s*(?:width|w)\\s*[:=]?\\s*${SINGLE_DIM}`, 'i'));
+    out.depth = matchValue(src, new RegExp(`(?:^|[|,•;\\n])\\s*(?:depth|d)\\s*[:=]?\\s*${SINGLE_DIM}`, 'i'));
+    out.height = matchValue(src, new RegExp(`(?:^|[|,•;\\n])\\s*(?:height|h)\\s*[:=]?\\s*${SINGLE_DIM}`, 'i'));
 
     // Compact "H 75cm x W 200cm x D 90cm" pattern
     if (!out.height) out.height = matchValue(src, /\bH\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|in|ft|"))/i);
     if (!out.width) out.width = matchValue(src, /\bW\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|in|ft|"))/i);
     if (!out.depth) out.depth = matchValue(src, /\bD\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|in|ft|"))/i);
 
-    out.seatHeight = matchValue(
+    out.seatHeight = matchValue(src, new RegExp(`(?:seat\\s*height|floor\\s*to\\s*seat)\\s*[:=]?\\s*${SINGLE_DIM}`, 'i'));
+    out.seatWidth = matchValue(src, new RegExp(`seat\\s*width\\s*[:=]?\\s*${SINGLE_DIM}`, 'i'));
+    out.seatDepth = matchValue(src, new RegExp(`seat\\s*depth\\s*[:=]?\\s*${SINGLE_DIM}`, 'i'));
+    out.armHeight = matchValue(src, new RegExp(`arm\\s*height\\s*[:=]?\\s*${SINGLE_DIM}`, 'i'));
+    out.reclinedDepth = matchValue(
         src,
-        /(?:seat\s*height|floor\s*to\s*seat)\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|in|")(?:\s*\([^)]*\))?)/i
+        new RegExp(`(?:reclined\\s*depth|extended\\s*depth|reclined)\\s*[:=]?\\s*${SINGLE_DIM}`, 'i')
     );
-    out.seatWidth = matchValue(
+    out.headrestUp = matchValue(
         src,
-        /seat\s*width\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|in|")(?:\s*\([^)]*\))?)/i
-    );
-    out.seatDepth = matchValue(
-        src,
-        /seat\s*depth\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|in|")(?:\s*\([^)]*\))?)/i
+        new RegExp(`(?:headrest\\s*up|headrest\\s*raised|height\\s*with\\s*headrest)\\s*[:=]?\\s*${SINGLE_DIM}`, 'i')
     );
     out.sleepingArea = matchValue(
         src,
-        /sleeping\s*area\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*[×x]\s*[0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|in)?)/i
+        new RegExp(`(?:sleeping\\s*area|bed\\s*area|sleeper\\s*area)\\s*[:=]?\\s*${AREA_OR_DIM}`, 'i')
     );
     out.storageDepth = matchValue(
         src,
-        /(?:storage\s*depth|underbed\s*storage)\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?\s*(?:cm|mm|in|")(?:\s*\([^)]*\))?)/i
+        new RegExp(`(?:storage\\s*depth|underbed\\s*storage|internal\\s*storage(?:\\s*depth)?)\\s*[:=]?\\s*${SINGLE_DIM}`, 'i')
     );
     out.threeSeater = matchValue(src, /3\s*-?\s*seat(?:er)?[^:\n|]*[:]\s*([^\n|]+)/i);
     out.twoSeater = matchValue(src, /2\s*-?\s*seat(?:er)?[^:\n|]*[:]\s*([^\n|]+)/i);
@@ -197,17 +201,15 @@ function parseExtraMeasures(text) {
 }
 
 /**
- * Map the product's available measurements onto the physical axes of the chosen blueprint:
- * - primaryWidth:  horizontal front span (e.g. sofa width, table length, wardrobe width, bed width)
- * - primaryHeight: vertical elevation height (e.g. sofa height, headboard height, wardrobe height, table height)
- * - sideDepth:     front-to-back depth (or bed length / chaise depth)
- * Plus optional detail callouts: seatHeight, seatWidth, seatDepth, sleepingArea, storageDepth,
- * threeSeater, twoSeater.
+ * Map the product's available measurements onto the physical axes of the chosen blueprint.
+ * Supports separate `depth` and `height` fields while staying backwards-compatible with legacy
+ * products that only recorded `length`, `width`, and `depth`. Missing measurements stay blank.
  */
 export function extractDiagramMetrics({
     length = '',
     width = '',
     depth = '',
+    height = '',
     custom = '',
     legacyDimensions = [],
     shape = 'generic-box',
@@ -217,7 +219,8 @@ export function extractDiagramMetrics({
 
     const rawLength = String(length || extra.length || '').trim();
     const rawWidth = String(width || extra.width || '').trim();
-    const rawDepth = String(depth || extra.depth || extra.height || '').trim();
+    const rawDepth = String(depth || extra.depth || '').trim();
+    const rawHeight = String(height || extra.height || '').trim();
 
     let primaryWidth = '';
     let primaryHeight = '';
@@ -227,44 +230,61 @@ export function extractDiagramMetrics({
     let sideDepthLabel = 'Depth';
 
     if (shape.startsWith('wardrobe-') || shape === 'cabinet-bookcase' || shape === 'cabinet-display') {
-        // Tall storage: length = height (e.g. 215 cm), width = width (e.g. 180 cm), depth = depth (e.g. 62 cm)
+        // Tall storage: width = horizontal width, depth = side depth, height = height (fallback to legacy length)
         primaryWidth = rawWidth;
-        primaryHeight = extra.height || rawLength;
         sideDepth = rawDepth;
+        primaryHeight = rawHeight || rawLength;
     } else if (shape === 'bed-mattress') {
-        // Mattress: length (e.g. 200 cm), width (e.g. 150 cm), depth = thickness (e.g. 25 cm)
+        // Mattress: width = across top, length = head-to-foot, depth/height = thickness
         primaryWidth = rawWidth;
         sideDepth = rawLength;
-        primaryHeight = rawDepth;
+        primaryHeight = rawDepth || rawHeight;
         sideDepthLabel = 'Length';
         primaryHeightLabel = 'Depth';
     } else if (shape.startsWith('bed-')) {
-        // Beds: width = headboard width (e.g. 148 cm), length = overall bed length (e.g. 205 cm), depth = headboard height (e.g. 137 cm)
+        // Beds: width = headboard width, length = bed length, height = headboard height (fallback to legacy depth)
         primaryWidth = rawWidth;
         sideDepth = rawLength;
-        primaryHeight = extra.height || rawDepth;
+        primaryHeight = rawHeight || rawDepth;
         sideDepthLabel = 'Length';
         primaryHeightLabel = 'Headboard H';
     } else if (shape.startsWith('chair-') || shape === 'outdoor-egg') {
-        // Chairs: width = chair width, length = front-to-back depth, depth = total height
+        // Chairs: width = chair width, depth = front-to-back depth (or legacy length), height = total height (or legacy depth)
         primaryWidth = rawWidth;
-        sideDepth = rawLength;
-        primaryHeight = extra.height || rawDepth;
+        if (rawHeight) {
+            sideDepth = rawDepth || rawLength;
+            primaryHeight = rawHeight;
+        } else {
+            sideDepth = rawLength;
+            primaryHeight = rawDepth;
+        }
     } else if (shape.startsWith('table-') || shape.startsWith('cabinet-') || shape === 'outdoor-dining') {
-        // Tables / Sideboards / TV Units / Chests: length = horizontal span, width = depth, depth = height
-        primaryWidth = rawLength || rawWidth;
-        sideDepth = rawLength && rawWidth ? rawWidth : '';
-        primaryHeight = extra.height || rawDepth;
+        // Tables & low cabinets: length/width = horizontal span, depth = front-to-back, height = vertical height
+        if (rawHeight) {
+            primaryWidth = rawLength || rawWidth;
+            sideDepth = rawDepth || (rawLength && rawWidth ? rawWidth : '');
+            primaryHeight = rawHeight;
+        } else {
+            primaryWidth = rawLength || rawWidth;
+            sideDepth = rawLength && rawWidth ? rawWidth : '';
+            primaryHeight = rawDepth;
+        }
         primaryWidthLabel = shape.startsWith('table-') ? 'Length' : 'Width';
     } else {
-        // Sofas & outdoor sofa sets: length = overall front width, width = chaise/side depth, depth = height or depth
-        primaryWidth = rawLength || rawWidth;
-        if (rawLength && rawWidth) {
+        // Sofas & outdoor sofa sets
+        if (rawHeight) {
+            primaryWidth = rawLength || rawWidth;
+            sideDepth = rawDepth || (rawLength && rawWidth ? rawWidth : '');
+            primaryHeight = rawHeight;
+        } else if (rawLength && rawWidth) {
+            // Legacy sofa data where length = width, width = depth, depth = height
+            primaryWidth = rawLength;
             sideDepth = rawWidth;
-            primaryHeight = extra.height || rawDepth;
+            primaryHeight = rawDepth;
         } else {
-            sideDepth = extra.depth || rawDepth;
-            primaryHeight = extra.height || '';
+            primaryWidth = rawLength || rawWidth;
+            sideDepth = rawDepth;
+            primaryHeight = '';
         }
         if (shape === 'sofa-u-shape' || shape === 'sofa-corner') {
             sideDepthLabel = 'Chaise Depth';
@@ -284,6 +304,9 @@ export function extractDiagramMetrics({
         seatHeight: compactMeasure(extra.seatHeight),
         seatWidth: compactMeasure(extra.seatWidth),
         seatDepth: compactMeasure(extra.seatDepth),
+        armHeight: compactMeasure(extra.armHeight),
+        reclinedDepth: compactMeasure(extra.reclinedDepth),
+        headrestUp: compactMeasure(extra.headrestUp),
         sleepingArea: compactMeasure(extra.sleepingArea),
         storageDepth: compactMeasure(extra.storageDepth),
         threeSeater: compactMeasure(extra.threeSeater),
@@ -295,6 +318,11 @@ export function extractDiagramMetrics({
             metrics.primaryHeight ||
             metrics.sideDepth ||
             metrics.seatHeight ||
+            metrics.seatWidth ||
+            metrics.seatDepth ||
+            metrics.armHeight ||
+            metrics.reclinedDepth ||
+            metrics.headrestUp ||
             metrics.sleepingArea ||
             metrics.storageDepth ||
             metrics.threeSeater ||

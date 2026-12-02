@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Ruler } from 'lucide-react';
 import { formatDualDimension } from './dimensions';
 import { inputClass, labelClass, panelClass } from '../adminUi';
+import DimensionDiagram from '../../product/DimensionDiagram';
 
 const FIELDS = [
-    { key: 'length', label: 'Length', placeholder: 'e.g. 215 cm (7ft 1in)' },
+    { key: 'length', label: 'Length', placeholder: 'e.g. 242 cm (7ft 11in)' },
     { key: 'width', label: 'Width', placeholder: 'e.g. 163 cm (5ft 4in)' },
-    { key: 'depth', label: 'Depth / height', placeholder: 'e.g. 137 cm (4ft 6in)' },
+    { key: 'depth', label: 'Depth', placeholder: 'e.g. 94 cm (3ft 1in)' },
+    { key: 'height', label: 'Height', placeholder: 'e.g. 91 cm (3ft 0in)' },
 ];
 
 /** Step 4: dimensions (default and per size) plus the key-features list. */
@@ -119,13 +121,13 @@ export default function DimensionsStep({ form, update }) {
                             className={inputClass}
                         />
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                         {FIELDS.map((field) => (
                             <button
                                 key={field.key}
                                 type="button"
                                 onClick={() => applyConverted(field.key)}
-                                className="flex-1 py-2 px-2 rounded-lg bg-stone-800 hover:bg-bronze-strong text-white text-xs font-semibold cursor-pointer"
+                                className="py-2 px-2 rounded-lg bg-stone-800 hover:bg-bronze-strong text-white text-xs font-semibold cursor-pointer"
                             >
                                 Set as {field.label.toLowerCase()}
                             </button>
@@ -133,7 +135,7 @@ export default function DimensionsStep({ form, update }) {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                     {FIELDS.map((field) => (
                         <div key={field.key}>
                             <label htmlFor={`pf-dim-${field.key}`} className={labelClass}>
@@ -154,7 +156,7 @@ export default function DimensionsStep({ form, update }) {
 
                 <div>
                     <label htmlFor="pf-dim-custom" className={labelClass}>
-                        Extra dimension notes
+                        Extra dimension notes (auto-fills diagram when labelled)
                     </label>
                     <input
                         id="pf-dim-custom"
@@ -162,8 +164,25 @@ export default function DimensionsStep({ form, update }) {
                         maxLength={200}
                         value={values.custom || ''}
                         onChange={(e) => setDimension('custom', e.target.value)}
-                        placeholder="e.g. Sleeping area: 263 × 117 cm | Seat height: 45 cm"
+                        placeholder="e.g. Reclined depth: 162 cm | Headrest up: 108 cm | Sleeping area: 188 cm | Seat height: 45 cm"
                         className={inputClass}
+                    />
+                </div>
+
+                <div className="pt-2 space-y-1.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                        Live customer infographic preview{activeKey !== 'default' ? ` · ${activeKey}` : ''}
+                    </p>
+                    <DimensionDiagram
+                        category={form.category}
+                        subcategory={form.subcategory}
+                        productName={form.name}
+                        length={values.length || dims.default?.length || ''}
+                        width={values.width || dims.default?.width || ''}
+                        depth={values.depth || dims.default?.depth || ''}
+                        height={values.height || dims.default?.height || ''}
+                        custom={values.custom || dims.default?.custom || ''}
+                        alwaysShow
                     />
                 </div>
             </div>
