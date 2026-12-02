@@ -22,6 +22,9 @@ function canonical(name, known) {
  * It lists the shop's current categories and colours so the AI reuses them,
  * and explains how to introduce new ones.
  */
+/** Most products one import (and one AI answer) may contain. */
+export const MAX_IMPORT = 100;
+
 export function buildAiPrompt({ categories = [], colours = [] } = {}) {
     const categoryList = categories.length ? categories.map((c) => `"${c}"`).join(', ') : '"Sofas", "Beds"';
     const colourList = colours.slice(0, 80).join(', ');
@@ -30,6 +33,7 @@ export function buildAiPrompt({ categories = [], colours = [] } = {}) {
 
 Output
 1. Return ONLY valid JSON: no markdown fences, no commentary.
+1a. Return at most ${MAX_IMPORT} products per answer (as a JSON array). If there are more, return only the first ${MAX_IMPORT}; I will ask for the rest in another message ("send the next ${MAX_IMPORT}"), and you then continue from where you stopped without repeating any product.
 
 Naming
 2. Write a clean, specific product name in Title Case (e.g. "Bentley Dining Chair – Dark Grey Velvet"), not supplier codes or ALL CAPS.
@@ -139,7 +143,12 @@ export function parseImportJson(text) {
     const items = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.products) ? parsed.products : [parsed];
     const objects = items.filter((item) => item && typeof item === 'object' && !Array.isArray(item));
     if (objects.length === 0) return { ok: false, error: 'No product objects were found in the JSON.' };
-    if (objects.length > 100) return { ok: false, error: 'Please import at most 100 products at a time.' };
+    if (objects.length > MAX_IMPORT) {
+        return {
+            ok: false,
+            error: `This has ${objects.length} products, but up to ${MAX_IMPORT} can be imported at a time. Ask the AI for them in batches of ${MAX_IMPORT} ("send the next ${MAX_IMPORT}") and import each batch separately.`,
+        };
+    }
     return { ok: true, items: objects };
 }
 

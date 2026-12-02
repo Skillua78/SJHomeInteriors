@@ -140,10 +140,25 @@ export default function AiImportModal({ isOpen, onClose, library, onLoadIntoEdit
                             <FileJson className="w-4 h-4 text-bronze" aria-hidden="true" />
                             2. Paste the AI's answer, or upload a .json file
                         </label>
-                        <label className="px-3.5 py-2 rounded-xl bg-cream border border-stone-300 hover:border-bronze text-xs font-semibold text-ink flex items-center gap-1.5 cursor-pointer transition">
-                            <Upload className="w-3.5 h-3.5 text-bronze" aria-hidden="true" /> Upload .json
-                            <input type="file" accept=".json,application/json" onChange={readFile} className="hidden" />
-                        </label>
+                        <div className="flex items-center gap-2">
+                            {jsonText && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setJsonText('');
+                                        setError('');
+                                    }}
+                                    disabled={busy}
+                                    className="px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:border-red-400 hover:text-red-700 text-xs font-semibold text-ink flex items-center gap-1.5 transition disabled:opacity-50"
+                                >
+                                    <X className="w-3.5 h-3.5" aria-hidden="true" /> Clear all
+                                </button>
+                            )}
+                            <label className="px-3.5 py-2 rounded-xl bg-cream border border-stone-300 hover:border-bronze text-xs font-semibold text-ink flex items-center gap-1.5 cursor-pointer transition">
+                                <Upload className="w-3.5 h-3.5 text-bronze" aria-hidden="true" /> Upload .json
+                                <input type="file" accept=".json,application/json" onChange={readFile} className="hidden" />
+                            </label>
+                        </div>
                     </div>
 
                     <textarea
