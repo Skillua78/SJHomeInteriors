@@ -18,6 +18,34 @@ export const isRetryable = (err) =>
 
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Remove products by id (used for merged duplicates), with the same pacing and retries. */
+export async function runBulkDeletes({ ids, remove, onProgress = () => {}, sleep = defaultSleep, paceMs = PACE_MS, retryWaits = RETRY_WAITS_S }) {
+    let removed = 0;
+    for (let i = 0; i < ids.length; i += 1) {
+        onProgress(`Removing duplicate ${i + 1} of ${ids.length}`);
+        for (let attempt = 0; ; attempt += 1) {
+            try {
+                // eslint-disable-next-line no-await-in-loop
+                await remove(ids[i]);
+                removed += 1;
+                break;
+            } catch (err) {
+                if (err?.status === 404) break; // already gone
+                if (!isRetryable(err) || attempt >= retryWaits.length) {
+                    throw new Error(`Removed ${removed} of ${ids.length} duplicates. Stopped at "${ids[i]}": ${err.message}`);
+                }
+                const wait = Math.min(120, Math.max(retryWaits[attempt], Number(err.data?.retryAfter) || 0));
+                onProgress(`Cloudflare asked us to slow down. Waiting ${wait} seconds…`);
+                // eslint-disable-next-line no-await-in-loop
+                await sleep(wait * 1000);
+            }
+        }
+        // eslint-disable-next-line no-await-in-loop
+        if (i < ids.length - 1 && paceMs > 0) await sleep(paceMs);
+    }
+    return removed;
+}
+
 /**
  * @param products     prepared import products
  * @param existingById Map of id -> full product already in the shop, or null to look each one up

@@ -321,8 +321,16 @@ export function prepareImport(text, library = {}, options = {}) {
     const products = [];
     const categories = {};
     const colours = {};
+    // { "id": "...", "delete": true } removes that product (e.g. a duplicate that was merged).
+    const deletions = [];
 
     for (const raw of parsed.items) {
+        if (raw.delete === true) {
+            const id = sanitizeText(String(raw.id ?? ''), 100);
+            if (!id) return { ok: false, error: 'A "delete" entry needs the "id" of the product to remove.' };
+            if (!deletions.includes(id)) deletions.push(id);
+            continue;
+        }
         const result = normaliseImportedProduct(raw, known, options);
         if (!result.ok) return result;
         const { product, colorHex } = result;
@@ -341,7 +349,13 @@ export function prepareImport(text, library = {}, options = {}) {
         }
     }
 
-    return { ok: true, products, additions: { categories, colours } };
+    if (products.length === 0 && deletions.length === 0) {
+        return { ok: false, error: 'No product objects were found in the JSON.' };
+    }
+    if (products.some((p) => p.id && deletions.includes(p.id))) {
+        return { ok: false, error: 'The same product cannot be both updated and deleted in one import.' };
+    }
+    return { ok: true, products, deletions, additions: { categories, colours } };
 }
 
 /** One-line description of what an import will add to the library, or '' if nothing. */

@@ -9,7 +9,7 @@ import PhotosStep from './PhotosStep';
 import VariationsStep from './VariationsStep';
 import DimensionsStep from './DimensionsStep';
 import AiImportModal from './AiImportModal';
-import { runBulkImport } from './bulkImport';
+import { runBulkImport, runBulkDeletes } from './bulkImport';
 
 const STEPS = [
     { id: 'basics', label: 'Essentials', icon: FileText },
@@ -299,7 +299,7 @@ export default function ProductEditor({
                             : `Loaded “${product.name}”. Check each step, add photos, then press Add product.`
                     );
                 }}
-                onSaveAll={async (products, additions, onProgress) => {
+                onSaveAll={async (products, additions, onProgress, deletions = []) => {
                     await library.registerImported(additions);
                     setError('');
                     // One request tells us which products already exist, instead of one per product.
@@ -315,6 +315,7 @@ export default function ProductEditor({
                         }
                     }
                     let result;
+                    let removed = 0;
                     try {
                         result = await runBulkImport({
                             products,
@@ -323,6 +324,10 @@ export default function ProductEditor({
                             findExisting,
                             onProgress,
                         });
+                        // Only after every product saved: remove the merged duplicates.
+                        if (deletions.length) {
+                            removed = await runBulkDeletes({ ids: deletions, remove: (id) => api.deleteProduct(id), onProgress });
+                        }
                     } finally {
                         // Refresh the lists once, whether the import finished or stopped part way.
                         onImported?.();
@@ -331,6 +336,7 @@ export default function ProductEditor({
                     const parts = [];
                     if (created) parts.push(`added ${created}`);
                     if (updated) parts.push(`updated ${updated}`);
+                    if (removed) parts.push(`removed ${removed} duplicate${removed === 1 ? '' : 's'}`);
                     setNotice(
                         `Import done: ${parts.join(', ')}.${
                             hidden

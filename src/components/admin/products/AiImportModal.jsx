@@ -185,6 +185,12 @@ export default function AiImportModal({ isOpen, onClose, library, onLoadIntoEdit
                                 {preview.products.length > 4 ? '…' : ''}
                             </p>
                             {additionsText && <p>Will also add to your library — {additionsText}.</p>}
+                            {preview.deletions?.length > 0 && (
+                                <p className="text-amber-900">
+                                    Will then remove {preview.deletions.length} product
+                                    {preview.deletions.length === 1 ? '' : 's'} marked "delete" (merged duplicates).
+                                </p>
+                            )}
                             {(() => {
                                 const review = preview.products.filter((p) => p.priceNeedsReview).length;
                                 const withId = preview.products.filter((p) => p.id).length;
@@ -260,7 +266,7 @@ export default function AiImportModal({ isOpen, onClose, library, onLoadIntoEdit
                     </button>
                     <button
                         type="button"
-                        onClick={() => run((r, report) => onSaveAll(r.products, r.additions, report))}
+                        onClick={() => run((r, report) => onSaveAll(r.products, r.additions, report, r.deletions || []))}
                         disabled={busy || !preview?.ok}
                         className="py-3 px-4 rounded-2xl bg-ink hover:bg-bronze-strong text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition shadow-md disabled:bg-stone-400 disabled:cursor-not-allowed"
                     >
