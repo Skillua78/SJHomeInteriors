@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { runBulkImport, isRetryable } from '../src/components/admin/products/bulkImport.js';
+import { runBulkImport, isRetryable, PACE_MS } from '../src/components/admin/products/bulkImport.js';
 
 const product = (id, extra = {}) => ({
     id,
@@ -55,7 +55,7 @@ describe('bulk import', () => {
             { id: 'b', mode: 'update' },
             { id: 'c', mode: 'create' },
         ]);
-        expect(h.sleeps).toEqual([400, 400]); // a gap between saves, none after the last
+        expect(h.sleeps).toEqual([PACE_MS, PACE_MS]); // a gap between saves, none after the last
         expect(h.progress[0]).toBe('Saving 1 of 3: Product a');
     });
 
@@ -64,7 +64,7 @@ describe('bulk import', () => {
         const result = await h.run([product('a'), product('b')]);
         expect(result.created).toBe(2);
         expect(h.calls.filter((c) => c.id === 'b')).toHaveLength(3);
-        expect(h.sleeps).toEqual([400, 30_000, 20_000]);
+        expect(h.sleeps).toEqual([PACE_MS, 30_000, 20_000]);
         expect(h.progress.some((t) => t.startsWith('Cloudflare asked us to slow down. Waiting 30 seconds'))).toBe(true);
     });
 

@@ -92,9 +92,68 @@ export async function onRequestPost({ request, env }) {
     return json({ success: true, id }, 201);
 }
 
+const MAX_BULK = 1000;
+const CHUNK = 90; // D1 allows 100 bound values per statement
+
+/**
+ * Hide/show or star/unstar many products in one request.
+ * body: { bulk: 'hidden' | 'starred', ids: string[], value: boolean }
+ * Showing skips products whose price still needs checking (same rule as one at a time).
+ * Returns the products changed with their previous value, so the admin can undo.
+ */
+async function bulkUpdate(env, body) {
+    const field = body.bulk === 'hidden' ? 'is_hidden' : body.bulk === 'starred' ? 'is_starred' : null;
+    if (!field) throw new HttpError(400, 'Unknown bulk change.');
+    const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map((x) => cleanText(x, 100)).filter(Boolean))];
+    if (ids.length === 0) throw new HttpError(400, 'No products selected.');
+    if (ids.length > MAX_BULK) throw new HttpError(400, `Select at most ${MAX_BULK} products at a time.`);
+    const value = body.value ? 1 : 0;
+
+    const rows = [];
+    for (let i = 0; i < ids.length; i += CHUNK) {
+        const part = ids.slice(i, i + CHUNK);
+        // eslint-disable-next-line no-await-in-loop
+        const { results } = await env.DB.prepare(
+            `SELECT id, name, price, is_hidden, is_starred,
+                    json_extract(variations_json, '$.priceNeedsReview') AS review
+             FROM products WHERE deleted_at IS NULL AND id IN (${part.map(() => '?').join(',')})`
+        )
+            .bind(...part)
+            .all();
+        rows.push(...results);
+    }
+
+    const skipped = [];
+    const changed = [];
+    for (const row of rows) {
+        if (Number(row[field] ? 1 : 0) === value) continue;
+        if (field === 'is_hidden' && !value && (row.review || !(Number(row.price) > 0))) {
+            skipped.push(row.name);
+            continue;
+        }
+        changed.push({ id: row.id, previous: Boolean(row[field]) });
+    }
+
+    const touch = field === 'is_hidden' ? ', updated_at = CURRENT_TIMESTAMP' : '';
+    const statements = [];
+    for (let i = 0; i < changed.length; i += CHUNK) {
+        const part = changed.slice(i, i + CHUNK).map((c) => c.id);
+        statements.push(
+            env.DB.prepare(`UPDATE products SET ${field} = ?${touch} WHERE id IN (${part.map(() => '?').join(',')})`).bind(
+                value,
+                ...part
+            )
+        );
+    }
+    if (statements.length) await env.DB.batch(statements);
+
+    return json({ success: true, changed, skipped, unchanged: ids.length - changed.length - skipped.length });
+}
+
 export async function onRequestPut({ request, env }) {
     await requireAdmin(request, env);
     const body = await readJson(request, MAX_PRODUCT_BODY);
+    if (body.bulk) return bulkUpdate(env, body);
     const id = cleanText(body.id, 100);
     if (!id) throw new HttpError(400, 'Product ID required.');
 

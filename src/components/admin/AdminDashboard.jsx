@@ -253,6 +253,7 @@ export default function AdminDashboard({
                                 onDelete={catalog.deleteProduct}
                                 onSetStock={catalog.setStock}
                                 onSetHidden={catalog.setHidden}
+                                onBulkSet={catalog.bulkSet}
                             />
                         </div>
                     )}

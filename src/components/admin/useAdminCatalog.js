@@ -95,6 +95,49 @@ export function useAdminCatalog(onChanged) {
         [onChanged]
     );
 
+    /** Hide/show or star/unstar many products at once. Returns true when it worked. */
+    const bulkSet = useCallback(
+        async (field, ids, value) => {
+            try {
+                const { changed = [], skipped = [] } = await api.bulkSetProducts(field, ids, value);
+                const verb =
+                    field === 'hidden' ? (value ? 'hidden' : 'shown on the website') : value ? 'starred' : 'unstarred';
+                if (changed.length) {
+                    pushUndo({
+                        type: 'bulk',
+                        field,
+                        label: `${changed.length} products ${verb}`,
+                        changed,
+                    });
+                }
+                let text = `${changed.length} ${changed.length === 1 ? 'product' : 'products'} ${verb}.`;
+                if (changed.length < ids.length - skipped.length) text += ' The rest were already like that.';
+                if (skipped.length) {
+                    text += ` ${skipped.length} kept hidden because the price needs checking first: ${skipped
+                        .slice(0, 5)
+                        .join(', ')}${skipped.length > 5 ? '…' : ''}.`;
+                }
+                ok(text);
+                onChanged();
+                return true;
+            } catch (err) {
+                fail(err);
+                onChanged();
+                return false;
+            }
+        },
+        [onChanged]
+    );
+
+    const undoBulk = async (entry) => {
+        // Put each product back to its own previous value (at most two requests).
+        for (const previous of [true, false]) {
+            const ids = entry.changed.filter((c) => c.previous === previous).map((c) => c.id);
+            // eslint-disable-next-line no-await-in-loop
+            if (ids.length) await api.bulkSetProducts(entry.field, ids, previous);
+        }
+    };
+
     const undo = useCallback(async () => {
         const [last, ...rest] = undoStack;
         if (!last) return;
@@ -104,6 +147,7 @@ export function useAdminCatalog(onChanged) {
             if (last.type === 'update') await api.updateProduct(productToPayload(last.previous));
             if (last.type === 'delete') await api.restoreProduct(last.id);
             if (last.type === 'add') await api.deleteProduct(last.id);
+            if (last.type === 'bulk') await undoBulk(last);
             setUndoStack(rest);
             ok(`Undid ${last.label}.`);
         } catch (err) {
@@ -118,6 +162,7 @@ export function useAdminCatalog(onChanged) {
         deleteProduct,
         setStock,
         setHidden,
+        bulkSet,
         undo,
         canUndo: undoStack.length > 0,
         undoLabel: undoStack[0]?.label || '',

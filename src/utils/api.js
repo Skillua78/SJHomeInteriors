@@ -162,6 +162,9 @@ export const api = {
         request('/api/products', { method: 'PUT', body: { id, starOnly: true, starred } }),
     setProductHidden: (id, hidden) =>
         request('/api/products', { method: 'PUT', body: { id, hiddenOnly: true, hidden } }),
+    /** field: 'hidden' | 'starred'. One request for many products. */
+    bulkSetProducts: (field, ids, value) =>
+        request('/api/products', { method: 'PUT', body: { bulk: field, ids, value } }),
 
     // Messages & admin notifications
     sendMessage: (message) => request('/api/messages', { method: 'POST', body: message }),

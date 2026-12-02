@@ -53,6 +53,7 @@ export default function InventoryList({
     onDelete,
     onSetStock,
     onSetHidden,
+    onBulkSet,
 }) {
     const [search, setSearch] = useState('');
     const [debounced, setDebounced] = useState('');
@@ -82,6 +83,38 @@ export default function InventoryList({
             items.forEach((p) => (allShownSelected ? next.delete(p.id) : next.add(p.id)));
             return next;
         });
+
+    const [bulkBusy, setBulkBusy] = useState(false);
+
+    /** Tick every product that matches the current search and filters, not just the loaded page. */
+    const selectAllMatching = async () => {
+        setBulkBusy('select');
+        setError('');
+        try {
+            const ids = [];
+            let offset = 0;
+            while (offset !== null && offset !== undefined) {
+                // eslint-disable-next-line no-await-in-loop
+                const page = await api.listProducts(
+                    { q: debounced, category, stock, visibility, includeHidden: 1, limit: 60, offset },
+                    { fresh: true }
+                );
+                ids.push(...page.items.map((p) => p.id));
+                offset = page.nextOffset;
+            }
+            setSelected((prev) => new Set([...prev, ...ids]));
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setBulkBusy(false);
+        }
+    };
+
+    const bulkSet = async (field, value) => {
+        setBulkBusy(field + value);
+        await onBulkSet(field, [...selected], value);
+        setBulkBusy(false);
+    };
 
     const toggleStar = async (product) => {
         const next = !product.starred;
@@ -279,11 +312,21 @@ export default function InventoryList({
                         />
                         Select all shown
                     </label>
+                    {total > items.length && (
+                        <button
+                            type="button"
+                            onClick={selectAllMatching}
+                            disabled={Boolean(bulkBusy)}
+                            className="inline-flex items-center gap-1 min-h-9 font-semibold text-bronze-deep hover:underline disabled:opacity-60"
+                        >
+                            {bulkBusy === 'select' && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
+                            Select all {total}
+                            {filtered ? ' matching' : ''}
+                        </button>
+                    )}
                     {selected.size > 0 && (
                         <>
-                            <span role="status">
-                                {selected.size} selected for export
-                            </span>
+                            <span role="status">{selected.size} selected</span>
                             <button
                                 type="button"
                                 onClick={() => setSelected(new Set())}
@@ -293,6 +336,40 @@ export default function InventoryList({
                             </button>
                         </>
                     )}
+                </div>
+            )}
+
+            {selected.size > 0 && (
+                <div
+                    role="group"
+                    aria-label="Change the selected products"
+                    className="flex flex-wrap items-center gap-1.5 p-2 rounded-2xl bg-cream border border-stone-200"
+                >
+                    <span className="text-xs font-semibold text-stone-600 px-1">With {selected.size} selected:</span>
+                    {[
+                        { field: 'hidden', value: false, label: 'Show on site', Icon: Eye },
+                        { field: 'hidden', value: true, label: 'Hide', Icon: EyeOff },
+                        { field: 'starred', value: true, label: 'Star', Icon: Star },
+                        { field: 'starred', value: false, label: 'Unstar', Icon: Star },
+                    ].map(({ field, value, label, Icon }) => (
+                        <button
+                            key={label}
+                            type="button"
+                            onClick={() => bulkSet(field, value)}
+                            disabled={Boolean(bulkBusy)}
+                            className="px-3 py-1.5 rounded-lg bg-white border border-stone-300 hover:border-ink text-[11px] font-semibold text-ink flex items-center gap-1 disabled:opacity-60"
+                        >
+                            {bulkBusy === field + value ? (
+                                <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                            ) : (
+                                <Icon
+                                    className={`w-3 h-3 ${field === 'starred' && value ? 'fill-amber-400 text-amber-500' : ''}`}
+                                    aria-hidden="true"
+                                />
+                            )}
+                            {label}
+                        </button>
+                    ))}
                 </div>
             )}
 
@@ -321,7 +398,7 @@ export default function InventoryList({
                                     type="checkbox"
                                     checked={selected.has(p.id)}
                                     onChange={() => toggleSelected(p.id)}
-                                    aria-label={`Select ${p.name} for export`}
+                                    aria-label={`Select ${p.name}`}
                                     className="w-4 h-4 shrink-0 accent-ink cursor-pointer"
                                 />
                                 <img
