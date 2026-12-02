@@ -81,7 +81,7 @@ export default function LegalModals({ activeDoc, onClose }) {
                         <X className="w-5 h-5" aria-hidden="true" />
                     </button>
                 </div>
-                <div className="py-5 space-y-3 text-sm text-stone-700 leading-relaxed max-h-[60vh] overflow-y-auto overscroll-contain">
+                <div className="py-5 space-y-3 text-sm text-stone-700 leading-relaxed max-h-[60svh] overflow-y-auto overscroll-contain">
                     {doc.body.map((p, i) => (
                         <p key={i}>{p}</p>
                     ))}

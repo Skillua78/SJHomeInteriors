@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { api, isApiUnavailable } from './utils/api';
 import { useCatalog } from './hooks/useCatalog';
@@ -26,7 +26,13 @@ import CookieBanner from './components/CookieBanner';
 import LegalModals from './components/LegalModals';
 import Footer from './components/Footer';
 import AdminEditButton from './components/admin/AdminEditButton';
-import { productIdFromUrl, syncProductUrl } from './utils/productLink';
+import {
+    productIdFromUrl,
+    viewFromUrl,
+    pushUrl,
+    replaceUrl,
+    setProductTitle,
+} from './utils/productLink';
 
 // The admin dashboard is only downloaded when an administrator opens it.
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
@@ -48,7 +54,7 @@ export default function App() {
     const [currentPage, setCurrentPage] = useState(() => {
         if (checkoutReturn?.outcome === 'success' && checkoutReturn.sessionId) return 'order';
         if (checkoutReturn?.outcome === 'cancelled') return 'basket';
-        return 'home';
+        return viewFromUrl();
     });
 
     const [activeCategory, setActiveCategory] = useState('All');
@@ -58,20 +64,61 @@ export default function App() {
 
     const [modalData, setModalData] = useState(null);
 
+    // Did we add the history entry for the open product? Then closing it goes Back.
+    const productPushed = useRef(false);
+    const openProductId = useRef('');
+
     useEffect(() => {
         if (!linkedProductId) return;
         let cancelled = false;
+        // Put the shop page behind a shared product link, so Back lands on the shop.
+        replaceUrl({ product: null });
         api.getProduct(linkedProductId)
             .then((product) => !cancelled && product && setModalData({ product }))
-            .catch(() => syncProductUrl(null)); // unknown or hidden product: just show the shop
+            .catch(() => {}); // unknown or hidden product: just show the shop
         return () => {
             cancelled = true;
         };
     }, [linkedProductId]);
 
+    // Keep the address bar in step with the open product.
     useEffect(() => {
-        syncProductUrl(modalData?.product || null);
+        const id = modalData?.product?.id || '';
+        const urlId = productIdFromUrl();
+        openProductId.current = id;
+        setProductTitle(modalData?.product || null);
+        if (id === urlId) return;
+        if (id && !urlId) {
+            pushUrl({ product: id });
+            productPushed.current = true;
+        } else if (id) {
+            replaceUrl({ product: id }); // switched to another product inside the view
+        } else if (productPushed.current) {
+            productPushed.current = false;
+            window.history.back();
+        } else {
+            replaceUrl({ product: null });
+        }
     }, [modalData]);
+
+    // The phone's Back / Forward buttons: follow the address bar.
+    useEffect(() => {
+        const onPop = () => {
+            setCurrentPage(viewFromUrl());
+            const urlId = productIdFromUrl();
+            if (!urlId) {
+                productPushed.current = false;
+                setModalData(null);
+            } else if (urlId !== openProductId.current) {
+                productPushed.current = true;
+                api.getProduct(urlId)
+                    .then((product) => product && setModalData({ product }))
+                    .catch(() => {});
+            }
+        };
+        window.addEventListener('popstate', onPop);
+        return () => window.removeEventListener('popstate', onPop);
+    }, []);
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [isAdminOpen, setIsAdminOpen] = useState(false);
     const [adminLoaded, setAdminLoaded] = useState(false); // stays mounted so a half-filled form survives closing
@@ -168,6 +215,8 @@ export default function App() {
     const navigate = useCallback((page) => {
         setCurrentPage(page);
         window.scrollTo({ top: 0 });
+        // Basket, contact and account pages get a history entry, so Back returns to the shop.
+        pushUrl({ view: page === 'home' || page === 'order' ? null : page, product: null });
     }, []);
 
     const handleSelectCategory = (category) => {

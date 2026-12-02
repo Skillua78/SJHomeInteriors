@@ -90,7 +90,7 @@ export default function AiImportModal({ isOpen, onClose, library, onLoadIntoEdit
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-5 max-h-[90vh] overflow-y-auto"
+                className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-5 max-h-[90svh] overflow-y-auto"
             >
                 <div className="flex items-start justify-between gap-4 border-b border-stone-200 pb-4">
                     <div>

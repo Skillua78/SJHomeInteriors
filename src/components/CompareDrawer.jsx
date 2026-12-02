@@ -155,7 +155,7 @@ export default function CompareDrawer({ items, onRemove, onClear, onView, messag
                         aria-modal="true"
                         aria-labelledby="compare-title"
                         tabIndex={-1}
-                        className="dialog-pop relative bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-6xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl outline-none"
+                        className="dialog-pop relative bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-6xl max-h-[92svh] flex flex-col overflow-hidden shadow-2xl outline-none"
                     >
                         <div className="flex items-center justify-between pl-5 pr-3 py-3 border-b border-stone-200">
                             <h2 id="compare-title" className="font-serif text-2xl font-semibold">

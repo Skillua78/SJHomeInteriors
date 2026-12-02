@@ -200,7 +200,7 @@ export default function ProductModal({
                 aria-modal="true"
                 aria-labelledby="product-modal-title"
                 tabIndex={-1}
-                className="dialog-pop relative bg-white rounded-t-3xl sm:rounded-3xl max-w-5xl w-full h-[94dvh] sm:h-auto sm:max-h-[92vh] flex flex-col overflow-hidden shadow-2xl outline-none"
+                className="dialog-pop relative bg-white rounded-t-3xl sm:rounded-3xl max-w-5xl w-full h-[94svh] sm:h-auto sm:max-h-[92svh] flex flex-col overflow-hidden shadow-2xl outline-none"
             >
                 <div className="absolute top-3 right-3 z-30 flex gap-2">
                     {isAdmin && onEditProduct && (
@@ -227,7 +227,7 @@ export default function ProductModal({
 
                 {/* Tall screens: one scrolling column with a full-width photo. Wide screens: photos stay put while details scroll. */}
                 <div className="flex-1 min-h-0 overflow-y-auto wide:overflow-hidden wide:grid wide:grid-cols-2 custom-scrollbar">
-                    <div className="h-[min(86vw,60dvh)] wide:h-auto wide:min-h-[520px] border-b wide:border-b-0 wide:border-r border-stone-200">
+                    <div className="h-[min(86vw,60svh)] wide:h-auto wide:min-h-[520px] border-b wide:border-b-0 wide:border-r border-stone-200">
                         <ProductGallery
                             images={gallery}
                             alt={product.name}

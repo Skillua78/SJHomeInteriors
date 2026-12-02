@@ -1,3 +1,12 @@
+/**
+ * The address bar and browser history for the shop's single page:
+ *   /?product=<id>  a product open on top of the shop
+ *   /?view=<page>   basket, contact or account page
+ * Opening things pushes a history entry, so the phone's Back button closes the
+ * product or returns to the previous page instead of leaving the site.
+ */
+export const HISTORY_VIEWS = ['basket', 'contact', 'auth'];
+
 /** Shareable link that opens a product straight away (also listed in /sitemap.xml). */
 export function productLink(id) {
     return `${window.location.origin}/?product=${encodeURIComponent(id)}`;
@@ -8,17 +17,39 @@ export function productIdFromUrl() {
     return new URLSearchParams(window.location.search).get('product') || '';
 }
 
-const BASE_TITLE = document.title;
+/** The page named in the address bar ('home' when none). */
+export function viewFromUrl() {
+    const view = new URLSearchParams(window.location.search).get('view') || '';
+    return HISTORY_VIEWS.includes(view) ? view : 'home';
+}
 
-/** Keep the address bar and tab title in step with the product being viewed. */
-export function syncProductUrl(product) {
+function urlWith(changes) {
     const params = new URLSearchParams(window.location.search);
-    if (product?.id) params.set('product', product.id);
-    else params.delete('product');
+    for (const [key, value] of Object.entries(changes)) {
+        if (value) params.set(key, value);
+        else params.delete(key);
+    }
     const search = params.toString();
-    const next = `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`;
-    if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+    return `${window.location.pathname}${search ? `?${search}` : ''}`;
+}
+
+/** Add a history entry (Back will undo it). */
+export function pushUrl(changes) {
+    const next = urlWith(changes);
+    if (next !== `${window.location.pathname}${window.location.search}`) window.history.pushState({ sj: true }, '', next);
+}
+
+/** Change the address without adding a history entry. */
+export function replaceUrl(changes) {
+    const next = urlWith(changes);
+    if (next !== `${window.location.pathname}${window.location.search}`) {
         window.history.replaceState(window.history.state, '', next);
     }
+}
+
+const BASE_TITLE = document.title;
+
+/** Tab title for the product being viewed. */
+export function setProductTitle(product) {
     document.title = product?.name ? `${product.name} | S&J Home Interiors` : BASE_TITLE;
 }

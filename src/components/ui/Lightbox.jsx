@@ -33,7 +33,7 @@ export default function Lightbox({ src, alt, onClose }) {
                 <img
                     src={src || lastSrc}
                     alt={alt}
-                    className="max-w-[92vw] max-h-[85vh] rounded-2xl shadow-2xl"
+                    className="max-w-[92vw] max-h-[85svh] rounded-2xl shadow-2xl"
                 />
                 <button
                     type="button"

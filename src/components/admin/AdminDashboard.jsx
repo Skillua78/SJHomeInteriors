@@ -139,7 +139,7 @@ export default function AdminDashboard({
             aria-label="Admin dashboard"
             className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-            <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-6xl w-full h-[96dvh] sm:h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-6xl w-full h-[96svh] sm:h-[92svh] flex flex-col overflow-hidden shadow-2xl">
                 <header className="shrink-0 px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-ink text-white">
                     <div className="min-w-0">
                         <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400 flex items-center gap-1">
