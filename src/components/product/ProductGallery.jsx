@@ -1,28 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Move } from 'lucide-react';
 
 const ZOOM_STEPS = [1, 1.75, 2.5];
+const NO_PAN = { x: 0, y: 0 };
 
 /**
- * Photo viewer with click-to-zoom, swipe, arrows and thumbnails.
+ * Photo viewer with tap-to-zoom, drag-to-move while zoomed, swipe, arrows and thumbnails.
  * @param jumpTo { index, key } - show photo `index`; change `key` to trigger it again
  */
 export default function ProductGallery({ images, alt, badge, jumpTo }) {
     const [index, setIndex] = useState(0);
     const [zoom, setZoom] = useState(1);
-    const [origin, setOrigin] = useState({ x: 50, y: 50 });
+    // How far the zoomed photo has been moved, in pixels from centre.
+    const [pan, setPan] = useState(NO_PAN);
+    const [dragging, setDragging] = useState(false);
+    const frameRef = useRef(null);
+    const drag = useRef(null);
+    const dragged = useRef(false);
 
     // Start again from the first photo when a different gallery is shown.
     const galleryKey = images.join('|');
     useEffect(() => {
         setIndex(0);
         setZoom(1);
+        setPan(NO_PAN);
     }, [galleryKey]);
 
     useEffect(() => {
         if (!jumpTo || jumpTo.index < 0 || jumpTo.index >= images.length) return;
         setZoom(1);
-        setOrigin({ x: 50, y: 50 });
+        setPan(NO_PAN);
         setIndex(jumpTo.index);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [jumpTo?.key]);
@@ -32,11 +39,40 @@ export default function ProductGallery({ images, alt, badge, jumpTo }) {
 
     const show = (next) => {
         setZoom(1);
-        setOrigin({ x: 50, y: 50 });
+        setPan(NO_PAN);
         setIndex((next + images.length) % images.length);
     };
 
-    // Swipe left / right on phones to change photo (ignored while zoomed in).
+    /** Keep the photo covering the frame: it can move at most (zoom - 1) / 2 of the frame each way. */
+    const clampPan = (p, z) => {
+        const rect = frameRef.current?.getBoundingClientRect();
+        if (!rect || z <= 1) return NO_PAN;
+        const maxX = ((z - 1) * rect.width) / 2;
+        const maxY = ((z - 1) * rect.height) / 2;
+        return { x: Math.max(-maxX, Math.min(maxX, p.x)), y: Math.max(-maxY, Math.min(maxY, p.y)) };
+    };
+
+    /** Change zoom, keeping the point that was tapped (or the centre) under the finger. */
+    const zoomTo = (next, point) => {
+        const rect = frameRef.current?.getBoundingClientRect();
+        if (next <= 1 || !rect) {
+            setZoom(1);
+            setPan(NO_PAN);
+            return;
+        }
+        let target = { x: (pan.x / zoom) * next, y: (pan.y / zoom) * next };
+        if (point && zoom === 1) {
+            target = {
+                x: (rect.left + rect.width / 2 - point.x) * (next - 1),
+                y: (rect.top + rect.height / 2 - point.y) * (next - 1),
+            };
+        }
+        setZoom(next);
+        setPan(clampPan(target, next));
+    };
+    const nextZoom = () => ZOOM_STEPS[(ZOOM_STEPS.indexOf(zoom) + 1) % ZOOM_STEPS.length];
+
+    // Swipe left / right on phones to change photo (only when not zoomed in).
     const touchStart = useRef(null);
     const swiped = useRef(false);
     const onTouchStart = (e) => {
@@ -55,41 +91,68 @@ export default function ProductGallery({ images, alt, badge, jumpTo }) {
         }
     };
 
-    const cycleZoom = () => setZoom((z) => ZOOM_STEPS[(ZOOM_STEPS.indexOf(z) + 1) % ZOOM_STEPS.length]);
-
-    const handleMove = (e) => {
-        if (zoom <= 1) return;
-        const rect = e.currentTarget.getBoundingClientRect();
-        setOrigin({
-            x: Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)),
-            y: Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)),
-        });
+    // Drag (mouse or finger) to move around the zoomed photo.
+    const onPointerDown = (e) => {
+        dragged.current = false;
+        // Buttons on the photo (zoom, arrows) keep working normally.
+        if (zoom <= 1 || e.target.closest('button')) return;
+        drag.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+    };
+    const onPointerMove = (e) => {
+        const start = drag.current;
+        if (!start) return;
+        const dx = e.clientX - start.x;
+        const dy = e.clientY - start.y;
+        if (!dragged.current && Math.hypot(dx, dy) < 5) return;
+        dragged.current = true;
+        setDragging(true);
+        setPan(clampPan({ x: start.panX + dx, y: start.panY + dy }, zoom));
+    };
+    const endDrag = () => {
+        drag.current = null;
+        setDragging(false);
     };
 
     return (
         <div className="flex flex-col h-full bg-white">
             <div
-                onMouseMove={handleMove}
+                ref={frameRef}
                 onTouchStart={onTouchStart}
                 onTouchEnd={onTouchEnd}
-                onClick={() => {
-                    // A swipe also fires a click; don't zoom on it.
-                    if (swiped.current) {
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                onClick={(e) => {
+                    // A swipe or a drag also fires a click; don't change the zoom on it.
+                    if (swiped.current || dragged.current) {
                         swiped.current = false;
+                        dragged.current = false;
                         return;
                     }
-                    cycleZoom();
+                    zoomTo(nextZoom(), { x: e.clientX, y: e.clientY });
                 }}
+                style={{ touchAction: zoom > 1 ? 'none' : 'pan-y' }}
                 className={`relative flex-1 min-h-[220px] flex items-center justify-center overflow-hidden select-none ${
-                    zoom > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                    zoom > 1 ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'
                 }`}
             >
                 <img
                     src={current}
                     alt={`${alt} - photo ${index + 1} of ${images.length}`}
-                    style={{ transform: `scale(${zoom})`, transformOrigin: `${origin.x}% ${origin.y}%` }}
-                    className="w-full h-full object-contain transition-transform duration-200"
+                    draggable={false}
+                    style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+                    className={`w-full h-full object-contain pointer-events-none ${
+                        dragging ? '' : 'transition-transform duration-200'
+                    }`}
                 />
+
+                {zoom > 1 && !dragging && (
+                    <span className="absolute bottom-3 left-3 px-3 py-1.5 rounded-full bg-ink/80 text-white text-xs font-semibold flex items-center gap-1.5 pointer-events-none">
+                        <Move className="w-3.5 h-3.5" aria-hidden="true" /> Drag to move · tap to zoom out
+                    </span>
+                )}
 
                 {badge && zoom === 1 && (
                     <span className="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-semibold bg-ink text-white">
@@ -101,7 +164,7 @@ export default function ProductGallery({ images, alt, badge, jumpTo }) {
                     type="button"
                     onClick={(e) => {
                         e.stopPropagation();
-                        cycleZoom();
+                        zoomTo(nextZoom());
                     }}
                     aria-label={zoom > 1 ? 'Zoom out' : 'Zoom in'}
                     className="absolute bottom-3 right-3 w-11 h-11 rounded-full bg-ink/85 hover:bg-ink text-white flex items-center justify-center shadow-lg cursor-pointer"
