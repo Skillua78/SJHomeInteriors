@@ -22,7 +22,7 @@ export default function OptionGroup({ label, options, value, onChange, deltas = 
         <fieldset>
             <div className="flex items-center justify-between gap-3 mb-2">
                 <legend className="text-sm font-semibold text-stone-700">
-                    {label}: <span className="text-bronze-deep">{value}</span>
+                    {label}: <span className="text-bronze-deep">{value || 'please choose'}</span>
                 </legend>
                 {action}
             </div>

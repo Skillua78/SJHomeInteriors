@@ -4,7 +4,7 @@ import { validateSafeImageUrl } from '../../utils/security';
 import { resolveColorHex, splitColorsAndFinishes } from '../../utils/colors';
 import { optionsFromVariations } from '../../utils/catalogModel';
 import { fetchProductDetail } from '../../hooks/useCatalog';
-import { priceSelection, toPence, fromPence, formatGBP } from '../../../shared/pricing.js';
+import { priceSelection, isFacingChoice, sizeGroupLabel, toPence, fromPence, formatGBP } from '../../../shared/pricing.js';
 import ProductGallery from './ProductGallery';
 import OptionGroup from './OptionGroup';
 import FabricSwatchChart from './FabricSwatchChart';
@@ -84,7 +84,8 @@ export default function ProductModal({
                 setSelections({
                     color: startColour,
                     fabric: v.fabrics?.[0] || '',
-                    size: v.sizes?.[0] || '',
+                    // The wrong facing is a costly mistake, so the customer has to pick it themselves.
+                    size: v.sizes?.length > 1 && isFacingChoice(v.sizes) ? '' : v.sizes?.[0] || '',
                     mattress: v.mattresses?.[0] || '',
                     lift: v.liftOptions?.[0] || '',
                 });
@@ -401,7 +402,7 @@ export default function ProductModal({
                         )}
 
                         <OptionGroup
-                            label="Size"
+                            label={sizeGroupLabel(variations.sizes)}
                             options={variations.sizes}
                             value={selections.size}
                             onChange={(v) => setSelection('size', v)}

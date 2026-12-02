@@ -12,7 +12,7 @@
  */
 import { HttpError, cleanText } from './http.js';
 import { planImages, orphanOwnerMedia, reviveOwnerMedia } from './media.js';
-import { OPTION_GROUPS, toPence, fromPence, resolveAssemblyFeePence } from '../shared/pricing.js';
+import { OPTION_GROUPS, isFacingChoice, toPence, fromPence, resolveAssemblyFeePence } from '../shared/pricing.js';
 
 const SUMMARY_COLUMNS = `id, name, price, previous_price, substr(description, 1, 240) AS description,
     category, subcategory, badge, stock, is_popular, is_trending, delivery, colors_json,
@@ -465,6 +465,12 @@ export function validateProduct(body) {
 
 /* ---------- writes ---------- */
 
+/** Number shown as "3 sizes" on product cards. Left/right-hand facing is a choice, not a size. */
+function countSizes(options) {
+    const sizes = options.filter((o) => o.grp === 'size').map((o) => o.name);
+    return isFacingChoice(sizes) ? 0 : sizes.length;
+}
+
 function optionStatements(env, productId, options) {
     const statements = [
         env.DB.prepare('DELETE FROM product_options WHERE product_id = ?').bind(productId),
@@ -516,7 +522,7 @@ export async function saveProduct(env, id, p, { create }) {
         JSON.stringify(extras),
         p.assemblyFeePence,
         p.options.filter((o) => o.grp === 'fabric').length,
-        p.options.filter((o) => o.grp === 'size').length,
+        countSizes(p.options),
         p.options.length,
         p.dimSummary,
         p.isHidden ? 1 : 0,
@@ -632,7 +638,7 @@ export async function migrateLegacyProducts(env, maxProducts = 6) {
                 urls.length,
                 JSON.stringify(parsed.extras),
                 parsed.options.filter((o) => o.grp === 'fabric').length,
-                parsed.options.filter((o) => o.grp === 'size').length,
+                countSizes(parsed.options),
                 parsed.options.length,
                 parsed.dimSummary,
                 id

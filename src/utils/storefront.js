@@ -1,7 +1,7 @@
 /**
  * Small pure helpers behind the storefront widgets (see tests/storefront.test.js).
  */
-import { formatGBP } from '../../shared/pricing.js';
+import { formatGBP, sizeGroupLabel } from '../../shared/pricing.js';
 
 export const DEFAULT_SHOWROOM_PHONE = '07830 141250';
 export const MAX_COMPARE = 4;
@@ -33,7 +33,7 @@ export function whatsAppLink(siteSettings, message = '') {
 /** Pre-filled message about a product and the options the customer has picked. */
 export function productEnquiryMessage(product, selections = {}, price) {
     if (!product) return 'Hello S&J Home Interiors, I have a question about your furniture.';
-    const labels = { color: 'Colour', fabric: 'Fabric', size: 'Size', mattress: 'Mattress', lift: 'Lift' };
+    const labels = { color: 'Colour', fabric: 'Fabric', size: sizeGroupLabel([selections.size || '']), mattress: 'Mattress', lift: 'Lift' };
     const chosen = Object.entries(labels)
         .filter(([key]) => selections[key])
         .map(([key, label]) => `${label}: ${selections[key]}`);

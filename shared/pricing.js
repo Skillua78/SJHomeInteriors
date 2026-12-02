@@ -10,6 +10,16 @@ export const OPTION_GROUPS = [
     { key: 'lift', field: 'liftOptions', label: 'Lift' },
 ];
 
+/** True when a product's "sizes" are really which way a corner sofa faces ("Left hand facing"). */
+export function isFacingChoice(sizes) {
+    return Array.isArray(sizes) && sizes.length > 0 && sizes.every((s) => /hand[ -]facing/i.test(s));
+}
+
+/** What the size options are called for this product: "Size", or "Facing" for left/right-hand sofas. */
+export function sizeGroupLabel(sizes) {
+    return isFacingChoice(sizes) ? 'Facing' : 'Size';
+}
+
 export const DEFAULT_DELIVERY_FEE_PENCE = 5000;
 
 export function toPence(pounds) {
@@ -60,19 +70,20 @@ export function priceSelection(basePence, options, selections = {}) {
         const available = options.filter((o) => o.grp === group.key);
         if (available.length === 0) continue;
 
+        const label = group.key === 'size' ? sizeGroupLabel(available.map((o) => o.name)) : group.label;
         const wanted = String(selections[group.key] || '').trim();
         const match = available.find((o) => o.name === wanted);
         if (!match) {
             return {
                 ok: false,
                 error: wanted
-                    ? `"${wanted}" is no longer available as a ${group.label.toLowerCase()} option.`
-                    : `Please choose a ${group.label.toLowerCase()} option.`,
+                    ? `"${wanted}" is no longer available as a ${label.toLowerCase()} option.`
+                    : `Please choose a ${label.toLowerCase()} option.`,
             };
         }
         unitPence += Math.round(Number(match.deltaPence) || 0);
         chosen[group.key] = match.name;
-        labelParts.push(`${group.label}: ${match.name}`);
+        labelParts.push(`${label}: ${match.name}`);
     }
 
     return {

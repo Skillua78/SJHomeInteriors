@@ -4,6 +4,7 @@
  */
 import {
     OPTION_GROUPS,
+    isFacingChoice,
     priceSelection,
     toPence,
     fromPence,
@@ -169,7 +170,7 @@ function summarise(product, defaultFeePounds) {
         image: images[0] || '',
         imageCount: images.filter(Boolean).length,
         fabricCount: (v.fabrics || []).length,
-        sizeCount: (v.sizes || []).length,
+        sizeCount: isFacingChoice(v.sizes) ? 0 : (v.sizes || []).length,
         hasOptions: optionsFromVariations(v).length > 0,
         dimSummary: dimSummary || product.dimensions?.[0] || '',
         assemblyFee: fromPence(
