@@ -10,6 +10,10 @@ import {
 } from '../src/utils/storefront.js';
 import { paymentSummary, trustItems } from '../src/components/TrustBar.jsx';
 import { splitColorsAndFinishes } from '../src/utils/colors.js';
+import {
+    resolveFurnitureShape,
+    extractDiagramMetrics,
+} from '../src/components/product/dimensionDiagramModel.js';
 
 describe('WhatsApp links', () => {
     it('turns UK numbers into international digits', () => {
@@ -143,6 +147,66 @@ describe('colour and finish splitting', () => {
             finishes: ['High Gloss', 'Matt', 'Chrome Feet'],
             selectableFinishes: ['High Gloss', 'Matt'],
             staticFinishes: ['Chrome Feet'],
+        });
+    });
+});
+
+describe('dimension infographic model', () => {
+    it('resolves shapes across all furniture categories and subtypes', () => {
+        expect(resolveFurnitureShape('Sofas', 'U-Shape Sofas', 'Luna')).toBe('sofa-u-shape');
+        expect(resolveFurnitureShape('Sofas', 'Corner Sofas', 'Rio')).toBe('sofa-corner');
+        expect(resolveFurnitureShape('Sofas', '3+2 Sofa Sets', 'Malibu')).toBe('sofa-3-plus-2');
+        expect(resolveFurnitureShape('Sofas', 'Sofa Beds', 'Guest')).toBe('sofa-bed');
+        expect(resolveFurnitureShape('Sofas', 'Recliners', 'Cinema')).toBe('sofa-recliner');
+        expect(resolveFurnitureShape('Sofas', 'Armchairs', 'Accent')).toBe('sofa-armchair');
+        expect(resolveFurnitureShape('Beds', 'Ottoman Beds', 'Kensington')).toBe('bed-ottoman');
+        expect(resolveFurnitureShape('Beds', 'Mattresses', 'Ortho')).toBe('bed-mattress');
+        expect(resolveFurnitureShape('Tables', 'Coffee Tables', 'Marble')).toBe('table-coffee');
+        expect(resolveFurnitureShape('Tables', 'Dining Sets', 'Daisy')).toBe('table-dining-set');
+        expect(resolveFurnitureShape('Chairs', 'Bar Stools', 'Velvet')).toBe('chair-bar-stool');
+        expect(resolveFurnitureShape('Wardrobes', 'Sliding Wardrobes', 'Berlin')).toBe('wardrobe-sliding');
+        expect(resolveFurnitureShape('Cabinets', 'TV Units', 'Oak')).toBe('cabinet-tv');
+        expect(resolveFurnitureShape('Outdoor', 'Egg Chairs', 'Swing')).toBe('outdoor-egg');
+    });
+
+    it('autofills structured and custom dimensions per furniture axis', () => {
+        const sofa = extractDiagramMetrics({
+            length: '326 cm (10ft 8in)',
+            width: '166 cm (5ft 5in)',
+            depth: '94 cm (3ft 1in)',
+            custom: 'Sleeping Area: 263 × 117 cm | Seat Height: 45 cm (18in)',
+            shape: 'sofa-u-shape',
+        });
+        expect(sofa).toMatchObject({
+            hasAny: true,
+            primaryWidth: '326 cm',
+            sideDepth: '166 cm',
+            primaryHeight: '94 cm',
+            seatHeight: '45 cm',
+            sleepingArea: '263 × 117 cm',
+        });
+
+        const wardrobe = extractDiagramMetrics({
+            length: '215 cm (7ft 1in)',
+            width: '180 cm (5ft 11in)',
+            depth: '62 cm (2ft)',
+            shape: 'wardrobe-sliding',
+        });
+        expect(wardrobe).toMatchObject({
+            primaryHeight: '215 cm',
+            primaryWidth: '180 cm',
+            sideDepth: '62 cm',
+        });
+
+        const legacyOnly = extractDiagramMetrics({
+            legacyDimensions: ['3 Seat Sofa Dimensions: H 75cm x W 200cm x D 90cm'],
+            shape: 'sofa-standard',
+        });
+        expect(legacyOnly).toMatchObject({
+            hasAny: true,
+            primaryWidth: '200cm',
+            sideDepth: '90cm',
+            primaryHeight: '75cm',
         });
     });
 });

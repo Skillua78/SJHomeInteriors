@@ -1,15 +1,27 @@
 import { Ruler } from 'lucide-react';
+import DimensionDiagram from './DimensionDiagram';
 
-/** Dimensions for the chosen size (falling back to the product's defaults). */
-export default function DimensionsBox({ variations, chosenSize, legacyDimensions = [] }) {
+/** Dimensions for the chosen size (falling back to the product's defaults), plus a visual diagram. */
+export default function DimensionsBox({
+    variations,
+    chosenSize,
+    legacyDimensions = [],
+    category = '',
+    subcategory = '',
+    productName = '',
+}) {
     const structured = variations?.structuredDimensions || {};
     const forSize = (chosenSize && structured.bySize?.[chosenSize]) || {};
     const fallback = structured.default || {};
 
+    const length = forSize.length || fallback.length || '';
+    const width = forSize.width || fallback.width || '';
+    const depth = forSize.depth || fallback.depth || '';
+
     const dim = {
-        Length: forSize.length || fallback.length || '',
-        Width: forSize.width || fallback.width || '',
-        'Depth / height': forSize.depth || fallback.depth || '',
+        Length: length,
+        Width: width,
+        'Depth / height': depth,
     };
     const note = forSize.custom || fallback.custom || '';
     const cells = Object.entries(dim).filter(([, value]) => value);
@@ -47,6 +59,17 @@ export default function DimensionsBox({ variations, chosenSize, legacyDimensions
                     ))}
                 </ul>
             )}
+
+            <DimensionDiagram
+                category={category}
+                subcategory={subcategory}
+                productName={productName}
+                length={length}
+                width={width}
+                depth={depth}
+                custom={note}
+                legacyDimensions={legacyDimensions}
+            />
         </div>
     );
 }

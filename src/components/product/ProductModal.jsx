@@ -457,6 +457,9 @@ export default function ProductModal({
                             variations={variations}
                             chosenSize={selections.size}
                             legacyDimensions={activeDetail?.dimensions}
+                            category={product.category}
+                            subcategory={product.subcategory}
+                            productName={product.name}
                         />
 
                         {activeDetail?.features?.length > 0 && (
