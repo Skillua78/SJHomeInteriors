@@ -7,7 +7,10 @@ const xmlEscape = (s) =>
 
 export async function onRequestGet({ request, env }) {
     const origin = new URL(request.url).origin;
-    const urls = [{ loc: `${origin}/`, changefreq: 'daily', priority: '1.0' }];
+    const urls = [
+        { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
+        ...['privacy', 'terms', 'returns'].map((page) => ({ loc: `${origin}/${page}`, changefreq: 'yearly', priority: '0.3' })),
+    ];
     try {
         const { results } = await env.DB.prepare(
             `SELECT id, COALESCE(updated_at, created_at) AS changed FROM products

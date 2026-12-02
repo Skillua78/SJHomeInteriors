@@ -133,40 +133,36 @@ export default function Footer({
                         </h3>
                         <ul className="text-sm">
                             <li>
-                                <button
-                                    type="button"
-                                    onClick={() => onOpenLegal('terms')}
+                                <a
+                                    href="/terms"
                                     className="min-h-11 lg:min-h-9 min-w-11 flex items-center text-left hover:text-white transition-colors"
                                 >
                                     Terms & Conditions
-                                </button>
+                            </a>
                             </li>
                             <li>
-                                <button
-                                    type="button"
-                                    onClick={() => onOpenLegal('returns')}
+                                <a
+                                    href="/returns"
                                     className="min-h-11 lg:min-h-9 min-w-11 flex items-center text-left hover:text-white transition-colors"
                                 >
                                     Delivery & 14-Day Returns Policy
-                                </button>
+                            </a>
                             </li>
                             <li>
-                                <button
-                                    type="button"
-                                    onClick={() => onOpenLegal('privacy')}
+                                <a
+                                    href="/privacy"
                                     className="min-h-11 lg:min-h-9 min-w-11 flex items-center text-left hover:text-white transition-colors"
                                 >
                                     Privacy & UK GDPR Notice
-                                </button>
+                            </a>
                             </li>
                             <li>
-                                <button
-                                    type="button"
-                                    onClick={() => onOpenLegal('cookies')}
+                                <a
+                                    href="/privacy#cookies"
                                     className="min-h-11 lg:min-h-9 min-w-11 flex items-center text-left hover:text-white transition-colors"
                                 >
                                     Cookie Policy
-                                </button>
+                            </a>
                             </li>
                             {isAdmin && (
                                 <li className="pt-1">

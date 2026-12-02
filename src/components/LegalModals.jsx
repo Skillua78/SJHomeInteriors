@@ -5,6 +5,8 @@ import { useDialog, useTransitionState } from '../hooks/useDialog';
 
 // Links around the site use these names; they open the matching document.
 const ALIASES = { returns: 'refunds', delivery: 'refunds', cookies: 'privacy' };
+// Each document also has its own page (public/*.html), e.g. for Google's sign-in setup.
+const PAGES = { terms: '/terms', refunds: '/returns', privacy: '/privacy' };
 
 export default function LegalModals({ activeDoc, onClose }) {
     const isOpen = Boolean(activeDoc);
@@ -84,7 +86,15 @@ export default function LegalModals({ activeDoc, onClose }) {
                         <p key={i}>{p}</p>
                     ))}
                 </div>
-                <div className="pt-4 border-t border-stone-200 text-right">
+                <div className="pt-4 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3">
+                    <a
+                        href={PAGES[docKey] || '/terms'}
+                        target="_blank"
+                        rel="noopener"
+                        className="text-sm font-semibold text-bronze-deep hover:underline"
+                    >
+                        Read the full policy
+                    </a>
                     <button
                         type="button"
                         onClick={onClose}
