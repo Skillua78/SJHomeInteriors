@@ -36,6 +36,14 @@
     --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Side-by-side layouts only where there is real width: laptops/desktops, or tablets held sideways.
+   (Plain md: also matched tall phones whose browsers report ~800px, e.g. with display zoom or desktop mode.) */
+@custom-variant wide {
+    @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
+        @slot;
+    }
+}
+
 @layer base {
     html {
         -webkit-tap-highlight-color: transparent;

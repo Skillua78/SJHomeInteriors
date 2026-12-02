@@ -67,7 +67,7 @@ export default function ProductGallery({ images, alt, badge, jumpTo }) {
     };
 
     return (
-        <div className="flex flex-col h-full bg-linen">
+        <div className="flex flex-col h-full bg-white">
             <div
                 onMouseMove={handleMove}
                 onTouchStart={onTouchStart}
@@ -80,7 +80,7 @@ export default function ProductGallery({ images, alt, badge, jumpTo }) {
                     }
                     cycleZoom();
                 }}
-                className={`relative flex-1 min-h-[260px] sm:min-h-[360px] flex items-center justify-center overflow-hidden select-none ${
+                className={`relative flex-1 min-h-[220px] flex items-center justify-center overflow-hidden select-none ${
                     zoom > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
                 }`}
             >
@@ -88,7 +88,7 @@ export default function ProductGallery({ images, alt, badge, jumpTo }) {
                     src={current}
                     alt={`${alt} - photo ${index + 1} of ${images.length}`}
                     style={{ transform: `scale(${zoom})`, transformOrigin: `${origin.x}% ${origin.y}%` }}
-                    className="max-w-full max-h-full w-auto h-auto object-contain transition-transform duration-200"
+                    className="w-full h-full object-contain transition-transform duration-200"
                 />
 
                 {badge && zoom === 1 && (

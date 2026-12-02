@@ -225,9 +225,9 @@ export default function ProductModal({
                     </button>
                 </div>
 
-                {/* Phones: one scrolling column. Desktop: photos stay put while details scroll. */}
-                <div className="flex-1 min-h-0 overflow-y-auto md:overflow-hidden md:grid md:grid-cols-2 custom-scrollbar">
-                    <div className="h-[42dvh] md:h-auto md:min-h-[520px] border-b md:border-b-0 md:border-r border-stone-200">
+                {/* Tall screens: one scrolling column with a full-width photo. Wide screens: photos stay put while details scroll. */}
+                <div className="flex-1 min-h-0 overflow-y-auto wide:overflow-hidden wide:grid wide:grid-cols-2 custom-scrollbar">
+                    <div className="h-[min(86vw,60dvh)] wide:h-auto wide:min-h-[520px] border-b wide:border-b-0 wide:border-r border-stone-200">
                         <ProductGallery
                             images={gallery}
                             alt={product.name}
@@ -236,7 +236,7 @@ export default function ProductModal({
                         />
                     </div>
 
-                    <div className="md:overflow-y-auto custom-scrollbar p-5 sm:p-7 md:pt-14 space-y-5">
+                    <div className="wide:overflow-y-auto custom-scrollbar p-5 sm:p-7 wide:pt-14 space-y-5">
                         <div>
                             <span className="text-xs font-bold uppercase tracking-wider text-bronze-deep">
                                 {product.category}
@@ -244,7 +244,7 @@ export default function ProductModal({
                             </span>
                             <h2
                                 id="product-modal-title"
-                                className="font-serif text-[1.75rem] sm:text-4xl font-semibold text-ink mt-1 pr-12 md:pr-0 leading-[1.1]"
+                                className="font-serif text-[1.75rem] sm:text-4xl font-semibold text-ink mt-1 pr-12 wide:pr-0 leading-[1.1]"
                             >
                                 {product.name}
                             </h2>
