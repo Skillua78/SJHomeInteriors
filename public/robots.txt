@@ -1,5 +1,15 @@
+# Product pages load their details and photos from these read-only endpoints,
+# so search engines (and Google Merchant Center checks) must be able to fetch them.
+User-agent: Googlebot
+User-agent: Googlebot-Image
+User-agent: Storebot-Google
 User-agent: *
 Allow: /
+Allow: /api/products
+Allow: /api/catalog
+Allow: /api/settings
+Allow: /api/img/
+Allow: /api/reviews
 Disallow: /api/
 
 Sitemap: https://sjhomeinteriors.co.uk/sitemap.xml
