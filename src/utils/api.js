@@ -145,6 +145,7 @@ export const api = {
 
     // Checkout & orders
     checkout: (order) => request('/api/checkout', { method: 'POST', body: order }),
+    checkDelivery: (postcode) => request(`/api/checkout${query({ action: 'delivery', postcode })}`),
     quoteBasket: (basket) => request('/api/checkout?action=quote', { method: 'POST', body: basket }),
     getCheckoutStatus: (sessionId) =>
         request(`/api/checkout${query({ session_id: sessionId })}`, { fresh: true }),

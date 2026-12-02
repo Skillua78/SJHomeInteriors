@@ -57,8 +57,8 @@ export default function Logo({ variant = 'dark', className = '', wrap = false })
                     <span className={wrap ? '' : 'block sm:inline whitespace-nowrap'}>S&amp;J HOME</span>{' '}
                     <span className={wrap ? '' : 'block sm:inline whitespace-nowrap'}>INTERIORS</span>
                 </span>
-                <span className="hidden sm:block text-[9px] uppercase tracking-[0.26em] text-bronze-deep font-semibold mt-1 whitespace-nowrap">
-                    Maltby Showroom &bull; Est. UK
+                <span className={`hidden sm:block text-[9px] uppercase tracking-[0.26em] text-bronze-deep font-semibold mt-1 ${wrap ? "" : "whitespace-nowrap"}`}>
+                    Maltby Showroom &bull; Open 7 days
                 </span>
             </div>
         </div>

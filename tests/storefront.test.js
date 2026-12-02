@@ -60,12 +60,9 @@ describe('promotion banner', () => {
         expect(promoState({ promoEnabled: true, promoText: 'Sale', promoEndDate: '2026-11-20T12:00:00Z' }, now)).toBeNull();
     });
 
-    it('shows without a countdown when there is no valid end date', () => {
-        expect(promoState({ promoEnabled: true, promoText: 'Sale', promoEndDate: '' }, now)).toEqual({
-            remainingMs: null,
-            parts: null,
-        });
-        expect(promoState({ promoEnabled: true, promoText: 'Sale', promoEndDate: 'soon' }, now).parts).toBeNull();
+    it('is hidden without a real end date', () => {
+        expect(promoState({ promoEnabled: true, promoText: 'Sale', promoEndDate: '' }, now)).toBeNull();
+        expect(promoState({ promoEnabled: true, promoText: 'Sale', promoEndDate: 'soon' }, now)).toBeNull();
     });
 
     it('splits the time left into days, hours, minutes and seconds', () => {

@@ -157,7 +157,7 @@ export async function listProducts(env, params, defaultFeePence) {
 
 /** Category / subcategory counts for navigation (one grouped index scan). */
 export async function loadFacets(env) {
-    const [groups, covers] = await env.DB.batch([
+    const [groups, covers, discount] = await env.DB.batch([
         env.DB.prepare(
             `SELECT category, subcategory, COUNT(*) AS n,
                     SUM(is_popular) AS popular, SUM(is_trending) AS trending
@@ -169,6 +169,11 @@ export async function loadFacets(env) {
              FROM products
              WHERE ${PUBLIC_FILTER} AND image != '' AND substr(image, 1, 5) != 'data:'
              GROUP BY category`
+        ),
+        // Biggest genuine "Was" price reduction, so the promotion banner never claims more.
+        env.DB.prepare(
+            `SELECT MAX(CAST((previous_price - price) * 100.0 / previous_price AS INTEGER)) AS max_off
+             FROM products WHERE ${PUBLIC_FILTER} AND previous_price > price AND price > 0`
         ),
     ]);
 
@@ -195,7 +200,8 @@ export async function loadFacets(env) {
         trending += Number(row.trending) || 0;
     }
 
-    return { total, popular, trending, categories: [...byCategory.values()] };
+    const maxDiscountPercent = Number(discount.results?.[0]?.max_off) || 0;
+    return { total, popular, trending, maxDiscountPercent, categories: [...byCategory.values()] };
 }
 
 export async function loadOptions(env, productIds) {

@@ -141,3 +141,16 @@ tests/              vitest unit tests
   and never include hidden products.
 - The home page's delivery & assembly tile has been replaced by the trust bar, so its settings were
   removed. Its wording now comes from your delivery radius and payment options.
+
+## 10. Getting found on Google
+
+- `robots.txt` and `/sitemap.xml` are built in. The sitemap lists the home page and a link for
+  every product on the website (`/?product=<id>`); hidden products are left out.
+- Add the site in Google Search Console (and Bing Webmaster Tools), verify the domain, then submit
+  `https://sjhomeinteriors.co.uk/sitemap.xml`. Use "URL inspection" on the home page and one product.
+- Create or claim a Google Business Profile for the showroom with the same name, address and phone
+  number as the website, and ask showroom customers for Google reviews.
+- Every product has its own link (the "Share this product" button in the product view). Sharing it
+  on WhatsApp or Facebook opens that product directly.
+- Business details for the footer (registered name, company number, registered office, VAT) are
+  in Admin → Settings → Showroom contact.

@@ -24,6 +24,8 @@
     --color-bronze-deep: #9a4a26;
     --color-bronze-strong: #a3502b;
     --color-gold: #f0c48e;
+    /* Darker than Tailwind's default stone-500 so small grey text passes WCAG AA (5.6:1 on cream). */
+    --color-stone-500: #625d57;
 
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     /* One simple typeface everywhere. "font-serif" is kept as the heading class name. */
@@ -62,6 +64,12 @@
     summary,
     select {
         cursor: pointer;
+    }
+
+    /* Placeholders were nearly invisible on white; this passes 4.5:1. */
+    ::placeholder {
+        color: #6e6862;
+        opacity: 1;
     }
 
     button:disabled {

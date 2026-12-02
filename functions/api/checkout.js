@@ -6,6 +6,8 @@
  *                       pay-later orders (on delivery, in showroom, bank transfer) are
  *                       confirmed immediately.
  *   GET  ?session_id=cs_...  order status after returning from Stripe.
+ *   GET  ?action=delivery&postcode=...  delivery charge and distance for a postcode
+ *                       (the "check delivery to your postcode" box on product pages).
  */
 import { HttpError, json, readJson, cleanText, clientIp } from '../../server/http.js';
 import { getSession } from '../../server/auth.js';
@@ -155,6 +157,19 @@ export async function onRequestPost({ request, env }) {
 }
 
 export async function onRequestGet({ request, env }) {
+    const url = new URL(request.url);
+    if (url.searchParams.get('action') === 'delivery') {
+        await rateLimit(env, `quote:${clientIp(request)}`, 60, 600);
+        const postcode = cleanText(url.searchParams.get('postcode'), 10).toUpperCase();
+        if (!UK_POSTCODE.test(postcode)) throw new HttpError(400, 'Please enter a full UK postcode.');
+        const settings = await loadSettings(env);
+        const delivery = await deliveryCharge(settings, postcode);
+        return json(
+            { delivery: fromPence(delivery.pence), miles: delivery.miles, checked: delivery.checked },
+            200,
+            { 'Cache-Control': 'private, max-age=300' }
+        );
+    }
     await rateLimit(env, `checkout-status:${clientIp(request)}`, 60, 600);
 
     const sessionId = cleanText(new URL(request.url).searchParams.get('session_id'), 200);

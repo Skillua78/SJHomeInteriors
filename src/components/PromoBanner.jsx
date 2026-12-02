@@ -10,7 +10,11 @@ const pad = (n) => String(n).padStart(2, '0');
  * The countdown runs to a real end date and the banner disappears when it is reached
  * (UK rules prohibit fake or resetting urgency timers).
  */
-export default function PromoBanner({ siteSettings, onShopNow, onAdminEdit }) {
+/**
+ * @param maxDiscountPercent the biggest real "Was" price reduction on the site; the
+ *        "Up to X% off" badge is capped at it so it can never overstate the offer.
+ */
+export default function PromoBanner({ siteSettings, onShopNow, onAdminEdit, maxDiscountPercent = null }) {
     const [now, setNow] = useState(() => Date.now());
     const state = promoState(siteSettings, now);
     const hasCountdown = Boolean(state?.parts);
@@ -23,7 +27,10 @@ export default function PromoBanner({ siteSettings, onShopNow, onAdminEdit }) {
 
     if (!state) return null;
 
-    const percent = Number(siteSettings.promoDiscountPercent) || 0;
+    const wanted = Number(siteSettings.promoDiscountPercent) || 0;
+    const real = Number(maxDiscountPercent);
+    const capped = Number.isFinite(real) && maxDiscountPercent !== null ? Math.min(wanted, real) : wanted;
+    const percent = capped >= 5 ? capped : 0;
     const units = state.parts
         ? [
               ['days', state.parts.days],

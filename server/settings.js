@@ -1,7 +1,7 @@
 /**
  * Site settings: defaults, loading and strict validation of admin input.
  */
-import { cleanText } from './http.js';
+import { cleanText, HttpError } from './http.js';
 import { planImages } from './media.js';
 import { normaliseBands } from '../shared/delivery.js';
 
@@ -253,8 +253,18 @@ export async function sanitizeSettings(env, body) {
         promoEnabled: bool(body.promoEnabled, false),
         promoText: cleanText(body.promoText, 120) || DEFAULT_SITE_SETTINGS.promoText,
         promoEndDate: validDateTime(body.promoEndDate),
+        // Shown in the footer (UK trading disclosure rules for companies).
+        legalName: cleanText(body.legalName, 120),
+        companyNumber: cleanText(body.companyNumber, 20).replace(/[^A-Za-z0-9 ]/g, ''),
+        registeredOffice: cleanText(body.registeredOffice, 200),
+        vatNumber: cleanText(body.vatNumber, 20).replace(/[^A-Za-z0-9 ]/g, ''),
+        mapsUrl: httpsUrl(body.mapsUrl),
         promoDiscountPercent: Math.min(90, Math.max(0, Math.round(Number(body.promoDiscountPercent) || 0))),
     };
+
+    if (settings.promoEnabled && !settings.promoEndDate) {
+        throw new HttpError(400, 'Set the date the promotion really ends before switching the banner on.');
+    }
 
     statements.push(
         env.DB.prepare(

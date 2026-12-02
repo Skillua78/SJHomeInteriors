@@ -56,9 +56,10 @@ export function productEnquiryMessage(product, selections = {}, price) {
 export function promoState(siteSettings, now = Date.now()) {
     const s = siteSettings || {};
     if (!s.promoEnabled || !String(s.promoText || '').trim()) return null;
-    if (!s.promoEndDate) return { remainingMs: null, parts: null };
+    // No real end date, no banner: an offer that never ends is misleading (CMA guidance).
+    if (!s.promoEndDate) return null;
     const end = Date.parse(s.promoEndDate);
-    if (!Number.isFinite(end)) return { remainingMs: null, parts: null };
+    if (!Number.isFinite(end)) return null;
     const remainingMs = end - now;
     if (remainingMs <= 0) return null;
     const total = Math.floor(remainingMs / 1000);

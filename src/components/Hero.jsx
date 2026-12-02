@@ -23,12 +23,14 @@ export default function Hero({ onNavigate, siteSettings, ready = true, onAdminEd
     const [paused, setPaused] = useState(false);
     // Only download a slide once it is about to be shown, not all of them on page load.
     const [loaded, setLoaded] = useState(() => new Set([0, 1]));
+    // Photos that failed to load (e.g. a dead link) are dropped instead of showing an empty block.
+    const [broken, setBroken] = useState(() => new Set());
 
     const rawSlides =
         Array.isArray(siteSettings?.heroImages) && siteSettings.heroImages.length > 0
             ? siteSettings.heroImages
             : [FALLBACK_SLIDE];
-    const slides = rawSlides.map((u) => validateSafeImageUrl(u)).filter(Boolean);
+    const slides = rawSlides.map((u) => validateSafeImageUrl(u)).filter((u) => u && !broken.has(u));
     if (slides.length === 0) slides.push(FALLBACK_SLIDE);
     const count = slides.length;
     const active = currentSlide % count;
@@ -88,6 +90,7 @@ export default function Hero({ onNavigate, siteSettings, ready = true, onAdminEd
                             aria-hidden={!isActive}
                             decoding="async"
                             fetchPriority={idx === 0 ? 'high' : 'low'}
+                            onError={() => setBroken((prev) => new Set([...prev, imgUrl]))}
                             className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out ${
                                 isActive ? `opacity-100 ${panClass}` : 'opacity-0'
                             }`}

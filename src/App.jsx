@@ -26,6 +26,7 @@ import CookieBanner from './components/CookieBanner';
 import LegalModals from './components/LegalModals';
 import Footer from './components/Footer';
 import AdminEditButton from './components/admin/AdminEditButton';
+import { productIdFromUrl, syncProductUrl } from './utils/productLink';
 
 // The admin dashboard is only downloaded when an administrator opens it.
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
@@ -42,6 +43,8 @@ function readCheckoutReturn() {
 
 export default function App() {
     const [checkoutReturn] = useState(readCheckoutReturn);
+    // A shared product link (/?product=id) opens that product.
+    const [linkedProductId] = useState(productIdFromUrl);
     const [currentPage, setCurrentPage] = useState(() => {
         if (checkoutReturn?.outcome === 'success' && checkoutReturn.sessionId) return 'order';
         if (checkoutReturn?.outcome === 'cancelled') return 'basket';
@@ -54,6 +57,21 @@ export default function App() {
     const [sortBy, setSortBy] = useState('featured');
 
     const [modalData, setModalData] = useState(null);
+
+    useEffect(() => {
+        if (!linkedProductId) return;
+        let cancelled = false;
+        api.getProduct(linkedProductId)
+            .then((product) => !cancelled && product && setModalData({ product }))
+            .catch(() => syncProductUrl(null)); // unknown or hidden product: just show the shop
+        return () => {
+            cancelled = true;
+        };
+    }, [linkedProductId]);
+
+    useEffect(() => {
+        syncProductUrl(modalData?.product || null);
+    }, [modalData]);
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [isAdminOpen, setIsAdminOpen] = useState(false);
     const [adminLoaded, setAdminLoaded] = useState(false); // stays mounted so a half-filled form survives closing
@@ -268,6 +286,7 @@ export default function App() {
                 <PromoBanner
                     siteSettings={siteSettings}
                     onAdminEdit={onAdminEdit}
+                    maxDiscountPercent={catalog.facets?.maxDiscountPercent ?? null}
                     onShopNow={() => {
                         navigate('home');
                         handleSelectCategory('All');

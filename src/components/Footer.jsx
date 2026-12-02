@@ -1,4 +1,5 @@
-import { MapPin, Phone, Mail, ShieldAlert, MessageCircle, Share2 } from 'lucide-react';
+import { MapPin, Phone, Mail, ShieldAlert, MessageCircle, Navigation } from 'lucide-react';
+import { siFacebook } from 'simple-icons';
 import Logo from './Logo';
 import PaymentBadges from './ui/PaymentBadges';
 import { validateSafeHttpsUrl } from '../utils/security';
@@ -34,6 +35,24 @@ export default function Footer({
         siteSettings?.openingHours || 'Mon–Sat: 10:00 AM – 5:00 PM | Sun: 11:00 AM – 4:00 PM';
     const facebookUrl = validateSafeHttpsUrl(siteSettings?.facebookUrl);
     const whatsappHref = formatWhatsAppHref(siteSettings?.whatsappNumber);
+    // A WhatsApp number (not a link) is listed separately and labelled, so it is not mistaken for the shop phone.
+    const whatsappNumberText = /^[+0-9 ]{10,}$/.test(String(siteSettings?.whatsappNumber || '').trim())
+        ? String(siteSettings.whatsappNumber).trim()
+        : '';
+    const mapsHref =
+        validateSafeHttpsUrl(siteSettings?.mapsUrl) ||
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+            `S&J Home Interiors, ${siteSettings?.address || 'High Street, Maltby, Rotherham, S66 8JE'}`
+        )}`;
+    // UK trading disclosures, shown once filled in under Admin > Settings > Contact.
+    const companyLine = [
+        siteSettings?.legalName,
+        siteSettings?.companyNumber ? `Company no. ${siteSettings.companyNumber}` : '',
+        siteSettings?.registeredOffice ? `Registered office: ${siteSettings.registeredOffice}` : '',
+        siteSettings?.vatNumber ? `VAT no. ${siteSettings.vatNumber}` : '',
+    ]
+        .filter(Boolean)
+        .join(' · ');
 
     const footerCategories =
         Array.isArray(availableCategories) && availableCategories.length > 0
@@ -61,7 +80,10 @@ export default function Footer({
                                         rel="noopener noreferrer"
                                         className="px-3.5 py-2 rounded-full bg-blue-600/20 hover:bg-blue-600 text-blue-200 hover:text-white border border-blue-500/30 text-sm font-semibold inline-flex items-center gap-1.5 min-h-11 transition"
                                     >
-                                        <Share2 className="w-3.5 h-3.5" aria-hidden="true" /> Facebook
+                                        <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
+                                            <path d={siFacebook.path} fill="currentColor" />
+                                        </svg>
+                                        Facebook
                                     </a>
                                 )}
                                 {whatsappHref && (
@@ -173,7 +195,17 @@ export default function Footer({
                         <ul className="space-y-1 text-sm text-stone-400">
                             <li className="flex items-start gap-2 py-2">
                                 <MapPin className="w-4 h-4 text-gold shrink-0 mt-0.5" aria-hidden="true" />
-                                <span>{address}</span>
+                                <span>
+                                    {address}
+                                    <a
+                                        href={mapsHref}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="mt-1 flex items-center gap-1.5 min-h-9 font-semibold text-gold hover:text-white"
+                                    >
+                                        <Navigation className="w-3.5 h-3.5" aria-hidden="true" /> Get directions
+                                    </a>
+                                </span>
                             </li>
                             {phone && (
                                 <li className="flex items-center gap-2">
@@ -182,7 +214,20 @@ export default function Footer({
                                         href={`tel:${phone.replace(/\s+/g, '')}`}
                                         className="min-h-11 lg:min-h-9 flex items-center hover:text-white transition-colors"
                                     >
-                                        {phone}
+                                        <span className="text-stone-300 font-semibold mr-1.5">Call</span> {phone}
+                                    </a>
+                                </li>
+                            )}
+                            {whatsappHref && whatsappNumberText && (
+                                <li className="flex items-center gap-2">
+                                    <MessageCircle className="w-4 h-4 text-gold shrink-0" aria-hidden="true" />
+                                    <a
+                                        href={whatsappHref}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="min-h-11 lg:min-h-9 flex items-center hover:text-white transition-colors"
+                                    >
+                                        <span className="text-stone-300 font-semibold mr-1.5">WhatsApp</span> {whatsappNumberText}
                                     </a>
                                 </li>
                             )}
@@ -213,6 +258,7 @@ export default function Footer({
                     <p>&copy; {new Date().getFullYear()} SJ Home Interiors. All rights reserved.</p>
                     <p>High Street, Maltby • South Yorkshire, UK</p>
                 </div>
+                {companyLine && <p className="pt-2 text-[11px] text-stone-400 text-center sm:text-left">{companyLine}</p>}
             </div>
         </footer>
     );

@@ -13,7 +13,7 @@ export const PAYMENT_METHODS = [
         id: 'klarna',
         online: true,
         title: 'Pay with Klarna',
-        blurb: 'Spread the cost or pay later. Klarna will show the options available to you. 18+, subject to status.',
+        blurb: 'Pay with Klarna. Klarna shows you its payment options and terms before you confirm.',
     },
     {
         id: 'cod',

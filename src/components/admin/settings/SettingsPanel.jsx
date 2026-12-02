@@ -324,7 +324,7 @@ function PromoSettings({ form, set }) {
                     <p className={`text-[11px] mt-1 ${ended ? 'text-red-700 font-semibold' : 'text-stone-500'}`}>
                         {ended
                             ? 'This date has passed, so the banner is not showing.'
-                            : 'Use the real end date. Leave empty for no countdown.'}
+                            : 'Required: the date the offer really ends. The banner hides itself then.'}
                     </p>
                 </div>
                 <TextField
@@ -369,6 +369,28 @@ function ContactSettings({ form, set }) {
                     value={form.whatsappNumber}
                     onChange={(v) => set({ whatsappNumber: v })}
                 />
+            </div>
+            <div className="pt-2 space-y-3">
+                <TextField
+                    id="st-maps"
+                    label="Google Maps link (optional)"
+                    maxLength={300}
+                    value={form.mapsUrl}
+                    onChange={(v) => set({ mapsUrl: v })}
+                    placeholder="https://maps.app.goo.gl/..."
+                    hint="Used for the footer's Get directions link. Leave empty to search for your address."
+                />
+                <p className="text-sm font-semibold text-ink">Business details for the footer</p>
+                <p className="text-[11px] text-stone-500 -mt-2">
+                    A limited company must show its registered name, company number and registered office on its
+                    website. Leave any you do not have empty.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <TextField id="st-legal" label="Registered business name" maxLength={120} value={form.legalName} onChange={(v) => set({ legalName: v })} placeholder="S&J Home Interiors Ltd" />
+                    <TextField id="st-company-no" label="Company number" maxLength={20} value={form.companyNumber} onChange={(v) => set({ companyNumber: v })} />
+                    <TextField id="st-office" label="Registered office address" maxLength={200} value={form.registeredOffice} onChange={(v) => set({ registeredOffice: v })} />
+                    <TextField id="st-vat" label="VAT number" maxLength={20} value={form.vatNumber} onChange={(v) => set({ vatNumber: v })} />
+                </div>
             </div>
         </section>
     );

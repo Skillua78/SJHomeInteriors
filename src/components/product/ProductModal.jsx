@@ -14,6 +14,8 @@ import { useDialog, useTransitionState } from '../../hooks/useDialog';
 import ProductReviews from '../ProductReviews';
 import SimilarProducts from '../SimilarProducts';
 import TrustBar from '../TrustBar';
+import DeliveryCheck from './DeliveryCheck';
+import { productLink } from '../../utils/productLink';
 import StarRating from '../ui/StarRating';
 import { whatsAppLink, productEnquiryMessage } from '../../utils/storefront';
 
@@ -40,6 +42,7 @@ export default function ProductModal({
     const { mounted, state } = useTransitionState(isOpen, 300);
     const panelRef = useDialog(isOpen, onClose);
     const [lastData, setLastData] = useState(modalData);
+    const [shareNote, setShareNote] = useState('');
     if (modalData && modalData !== lastData) setLastData(modalData);
     const data = modalData || (mounted ? lastData : null);
 
@@ -112,6 +115,30 @@ export default function ProductModal({
             : null;
 
     const tracked = product.stock !== null && product.stock !== undefined;
+    // Stock and lead time in plain words, e.g. "In stock at our Maltby showroom · delivery in 3–5 days".
+    const leadTime = String(product.delivery || '').trim();
+    const availabilityText = [
+        tracked ? (Number(product.stock) > 0 ? 'In stock at our Maltby showroom' : 'Made to order') : '',
+        leadTime ? `delivery in ${leadTime}` : '',
+    ]
+        .filter(Boolean)
+        .join(' · ')
+        .replace(/^delivery/, 'Delivery');
+
+    const shareProduct = async () => {
+        const url = productLink(product.id);
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: product.name, url });
+                return;
+            }
+            await navigator.clipboard.writeText(url);
+            setShareNote('Link copied');
+        } catch {
+            setShareNote(url);
+        }
+        setTimeout(() => setShareNote(''), 2500);
+    };
     const stock = tracked ? Number(product.stock) : null;
     const available = !tracked || stock > 0;
 
@@ -257,6 +284,13 @@ export default function ProductModal({
                                 </span>
                             )}
                         </div>
+
+                        {availabilityText && (
+                            <p className="text-sm text-stone-700 flex items-center gap-2">
+                                <Package className="w-4 h-4 text-bronze shrink-0" aria-hidden="true" />
+                                {availabilityText}
+                            </p>
+                        )}
 
                         {loadError && (
                             <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
@@ -409,7 +443,16 @@ export default function ProductModal({
                                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
                                 Ask about this on WhatsApp
                             </a>
+                            <button
+                                type="button"
+                                onClick={shareProduct}
+                                className="min-h-11 w-full rounded-full border border-stone-300 hover:border-ink text-sm font-semibold text-ink"
+                            >
+                                {shareNote || 'Share this product'}
+                            </button>
                         </div>
+
+                        <DeliveryCheck siteSettings={siteSettings} />
 
                         <ProductReviews product={product} />
 
