@@ -9,6 +9,9 @@ import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import TrustBar from './components/TrustBar';
 import PromoBanner from './components/PromoBanner';
+import PromoFeature from './components/PromoFeature';
+import { promoState } from './utils/storefront';
+import { promoColours } from './utils/promoThemes';
 import WhatsAppButton from './components/WhatsAppButton';
 import CompareDrawer from './components/CompareDrawer';
 import { useCompare } from './hooks/useCompare';
@@ -224,6 +227,22 @@ export default function App() {
         setActiveSubcategory('All');
     };
 
+    // While a promotion runs, sale items carry its badge (e.g. "Christmas Sale") in its colours.
+    const productPromo =
+        settingsReady && siteSettings.promoShowProducts !== false && promoState(siteSettings)
+            ? {
+                  label: siteSettings.promoBadge || siteSettings.promoText || 'Sale',
+                  colours: promoColours(siteSettings),
+              }
+            : null;
+
+    const shopTheOffers = () => {
+        navigate('home');
+        handleSelectCategory('All');
+        setSortBy('featured');
+        setTimeout(scrollToCatalog, 50);
+    };
+
     const scrollToCatalog = () =>
         document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
 
@@ -336,12 +355,7 @@ export default function App() {
                     siteSettings={siteSettings}
                     onAdminEdit={onAdminEdit}
                     maxDiscountPercent={catalog.facets?.maxDiscountPercent ?? null}
-                    onShopNow={() => {
-                        navigate('home');
-                        handleSelectCategory('All');
-                        setSortBy('featured');
-                        setTimeout(scrollToCatalog, 50);
-                    }}
+                    onShopNow={shopTheOffers}
                 />
             )}
             <AnnouncementBar
@@ -375,6 +389,14 @@ export default function App() {
                             onAdminEdit={onAdminEdit}
                         />
                         <TrustBar siteSettings={siteSettings} ready={settingsReady} onAdminEdit={onAdminEdit} />
+                        {settingsReady && (
+                            <PromoFeature
+                                siteSettings={siteSettings}
+                                onShopNow={shopTheOffers}
+                                onAdminEdit={onAdminEdit}
+                                maxDiscountPercent={catalog.facets?.maxDiscountPercent ?? null}
+                            />
+                        )}
                         <CategoryGrid
                             categories={catalog.facets.categories}
                             onSelectCategory={(cat) => {
@@ -543,6 +565,7 @@ export default function App() {
                                                 isAdmin={isAdmin}
                                                 onEditProduct={handleEditProduct}
                                                 customColors={siteSettings.customColors}
+                                                promo={productPromo}
                                                 isCompared={compare.has(product.id)}
                                                 onToggleCompare={compare.toggle}
                                             />
@@ -677,6 +700,7 @@ export default function App() {
                 isAdmin={isAdmin}
                 onEditProduct={handleEditProduct}
                 siteSettings={siteSettings}
+                promo={productPromo}
                 onOpenProduct={(product) => setModalData({ product })}
             />
 

@@ -4,6 +4,7 @@ import { validateSafeImageUrl } from '../../../utils/security';
 import { compressImageFiles } from '../../../utils/image';
 import { inputClass, labelClass, primaryButtonClass, sectionTitleClass } from '../adminUi';
 import { DEFAULT_HOME_TEXT } from '../../../data/defaultSettings';
+import PromoExtras from './PromoExtras';
 import { deliveryPriceList, MAX_DELIVERY_BANDS } from '../../../../shared/delivery.js';
 import { formatGBP } from '../../../../shared/pricing.js';
 
@@ -339,6 +340,7 @@ function PromoSettings({ form, set }) {
                     hint="Shown in the banner only; 0 hides it. Prices change through each product's “Was” price."
                 />
             </div>
+            <PromoExtras form={form} set={set} />
         </section>
     );
 }

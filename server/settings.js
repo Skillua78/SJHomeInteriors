@@ -169,6 +169,11 @@ export async function sanitizeSettings(env, body) {
     const hero = await planImages(env, 'site', 'hero', body.heroImages, 10);
     statements.push(...hero.statements);
 
+    // One optional picture for the promotion (an upload or an https link).
+    const promoImage = await planImages(env, 'site', 'promo', body.promoImage ? [body.promoImage] : [], 1);
+    statements.push(...promoImage.statements);
+    const hex = (value) => (/^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value).toLowerCase() : '');
+
     const customColors = {};
     for (const [name, hex] of Object.entries(plainObject(body.customColors)).slice(0, 300)) {
         const cleanName = cleanText(name, 40);
@@ -253,6 +258,19 @@ export async function sanitizeSettings(env, body) {
         promoEnabled: bool(body.promoEnabled, false),
         promoText: cleanText(body.promoText, 120) || DEFAULT_SITE_SETTINGS.promoText,
         promoEndDate: validDateTime(body.promoEndDate),
+        // Look and placement of the promotion (themes in src/utils/promoThemes.js).
+        promoTheme: /^[a-z]{3,20}$/.test(String(body.promoTheme || '')) ? body.promoTheme : 'brand',
+        promoSubtext: cleanText(body.promoSubtext, 200),
+        promoBadge: cleanText(body.promoBadge, 30),
+        promoButtonText: cleanText(body.promoButtonText, 30),
+        promoImage: promoImage.urls[0] || '',
+        promoColor: hex(body.promoColor),
+        promoColor2: hex(body.promoColor2),
+        promoTextColor: hex(body.promoTextColor),
+        promoAccent: hex(body.promoAccent),
+        promoShowTop: bool(body.promoShowTop, true),
+        promoShowHome: bool(body.promoShowHome, true),
+        promoShowProducts: bool(body.promoShowProducts, true),
         // Shown in the footer (UK trading disclosure rules for companies).
         legalName: cleanText(body.legalName, 120),
         companyNumber: cleanText(body.companyNumber, 20).replace(/[^A-Za-z0-9 ]/g, ''),

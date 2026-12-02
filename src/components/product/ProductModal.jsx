@@ -36,6 +36,7 @@ export default function ProductModal({
     onEditProduct,
     siteSettings,
     onOpenProduct,
+    promo = null,
 }) {
     // Keep showing the last product while the closing animation plays.
     const isOpen = Boolean(modalData?.product);
@@ -268,6 +269,14 @@ export default function ProductModal({
                                         <span className="sr-only">Was </span>
                                         {formatGBP(wasPrice)}
                                     </span>
+                                    {promo && (
+                                        <span
+                                            className="px-2.5 py-1 rounded-full text-xs font-bold"
+                                            style={{ background: promo.colours.from, color: promo.colours.text }}
+                                        >
+                                            {promo.label}
+                                        </span>
+                                    )}
                                     <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-red-800 border border-red-200">
                                         Save {formatGBP(wasPrice - unitPrice)}
                                     </span>

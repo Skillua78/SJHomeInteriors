@@ -21,6 +21,7 @@ export default function ProductCard({
     isAdmin,
     onEditProduct,
     customColors,
+    promo = null,
     isCompared = false,
     onToggleCompare,
 }) {
@@ -54,7 +55,13 @@ export default function ProductCard({
     if (product.isHidden) badges.push({ text: 'Hidden', className: 'bg-amber-300 text-ink' });
     if (!available) badges.push({ text: 'Pre-order', className: 'bg-ink text-white' });
     else if (product.badge) badges.push({ text: product.badge, className: 'bg-ink text-white' });
-    if (saving >= 1) badges.push({ text: 'Sale', className: 'bg-red-700 text-white' });
+    if (saving >= 1) {
+        badges.push(
+            promo
+                ? { text: promo.label, className: '', style: { background: promo.colours.from, color: promo.colours.text } }
+                : { text: 'Sale', className: 'bg-red-700 text-white' }
+        );
+    }
     // At most two badges on the photo.
     if (badges.length < 2 && product.isTrending) {
         badges.push({ text: 'Trending', icon: Flame, className: 'bg-white/95 text-ink' });
@@ -88,9 +95,10 @@ export default function ProductCard({
 
                 {badges.length > 0 && (
                     <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-[70%] pointer-events-none">
-                        {badges.map(({ text, icon: Icon, className }) => (
+                        {badges.map(({ text, icon: Icon, className, style }) => (
                             <span
                                 key={text}
+                                style={style}
                                 className={`px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide flex items-center gap-1 shadow-sm ${className}`}
                             >
                                 {Icon && <Icon className="w-3 h-3 text-bronze" aria-hidden="true" />}
