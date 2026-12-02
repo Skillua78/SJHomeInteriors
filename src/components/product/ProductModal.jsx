@@ -413,6 +413,7 @@ export default function ProductModal({
                                     chosenColor={selections.color}
                                     onChooseColor={(shade) => setSelection('color', shade)}
                                     customImages={siteSettings?.customFabricImages}
+                                    colors={product.colors}
                                 />
                             </div>
                         )}

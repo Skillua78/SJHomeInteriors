@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Upload, X, ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
+import { Upload, X, ArrowLeft, ArrowRight, Loader2, Crop } from 'lucide-react';
+import CropPhoto from './CropPhoto';
 import { validateSafeImageUrl } from '../../../utils/security';
 import { compressImageFiles } from '../../../utils/image';
 import { MAX_PHOTOS } from './productFormModel';
@@ -8,6 +9,24 @@ import { inputClass, panelClass, primaryButtonClass } from '../adminUi';
 /** Step 2: photo gallery. Uploads are resized and compressed in the browser first. */
 export default function PhotosStep({ form, update, onError }) {
     const [busy, setBusy] = useState(false);
+    const [cropIndex, setCropIndex] = useState(null);
+
+    /** Swap in the cropped photo, keeping its place and the colour it was tagged with. */
+    const saveCrop = (dataUrl) => {
+        const idx = cropIndex;
+        setCropIndex(null);
+        update((prev) => {
+            const old = prev.images[idx];
+            const images = prev.images.map((src, i) => (i === idx ? dataUrl : src));
+            const photoColorMap = { ...(prev.photoColorMap || {}) };
+            if (old in photoColorMap) {
+                photoColorMap[dataUrl] = photoColorMap[old];
+                delete photoColorMap[old];
+            }
+            return { images, photoColorMap };
+        });
+    };
+
 
     const addUrl = () => {
         const url = validateSafeImageUrl(form.imageInput);
@@ -106,6 +125,15 @@ export default function PhotosStep({ form, update, onError }) {
                             >
                                 <X className="w-3 h-3" />
                             </button>
+                            <button
+                                type="button"
+                                onClick={() => setCropIndex(idx)}
+                                aria-label={`Crop photo ${idx + 1}`}
+                                title="Crop"
+                                className="absolute top-1 right-8 bg-black/70 hover:bg-black text-white rounded-full p-1 cursor-pointer"
+                            >
+                                <Crop className="w-3 h-3" />
+                            </button>
                             <div className="absolute bottom-1 inset-x-1 flex justify-between">
                                 <button
                                     type="button"
@@ -153,6 +181,9 @@ export default function PhotosStep({ form, update, onError }) {
                 <p className="p-8 text-center rounded-xl bg-cream border border-dashed border-stone-300 text-sm text-stone-500">
                     No photos yet. Upload files or paste an image link above.
                 </p>
+            )}
+            {cropIndex !== null && form.images[cropIndex] && (
+                <CropPhoto src={form.images[cropIndex]} onSave={saveCrop} onClose={() => setCropIndex(null)} />
             )}
         </div>
     );

@@ -2,8 +2,41 @@ import { SHAPE_LABELS, extractDiagramMetrics, resolveFurnitureShape } from './di
 
 const INK = '#1D2A27';
 const SOFT = '#625D57';
-const FILL = '#FAF8F4';
-const FILL_ALT = '#F1EDE4';
+// Soft shading so pieces read as padded and solid rather than flat outlines.
+const FILL = 'url(#dd-fill)';
+const FILL_ALT = 'url(#dd-fill-alt)';
+const METAL = 'url(#dd-metal)';
+const SHADOW = 'rgba(29, 42, 39, 0.10)';
+
+/** Shared gradients for every drawing. */
+function DiagramDefs() {
+    return (
+        <defs>
+            <linearGradient id="dd-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#FFFFFF" />
+                <stop offset="1" stopColor="#ECE5D8" />
+            </linearGradient>
+            <linearGradient id="dd-fill-alt" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#F4EFE6" />
+                <stop offset="1" stopColor="#DCD2C0" />
+            </linearGradient>
+            <linearGradient id="dd-metal" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#8E979C" />
+                <stop offset="0.45" stopColor="#F4F6F7" />
+                <stop offset="1" stopColor="#7F888D" />
+            </linearGradient>
+            <radialGradient id="dd-floor" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stopColor="rgba(29,42,39,0.16)" />
+                <stop offset="1" stopColor="rgba(29,42,39,0)" />
+            </radialGradient>
+        </defs>
+    );
+}
+
+/** Soft floor shadow under a piece. */
+function Floor({ cx, y, w }) {
+    return <ellipse cx={cx} cy={y + 2} rx={w / 2} ry="5" fill="url(#dd-floor)" />;
+}
 const ACCENT = '#C2683F';
 const FONT = 'Plus Jakarta Sans, system-ui, sans-serif';
 
@@ -261,9 +294,9 @@ function SofaStandard({ m }) {
             />
 
             {/* 3 domed seat cushions */}
-            <path d="M84 128 L84 108 C84 102 98 100 114 100 C130 100 144 102 144 108 L144 128 Z" fill="#fff" stroke={INK} strokeWidth="1.4" />
-            <path d="M144 128 L144 108 C144 102 159 100 175 100 C191 100 206 102 206 108 L206 128 Z" fill="#fff" stroke={INK} strokeWidth="1.4" />
-            <path d="M206 128 L206 108 C206 102 220 100 236 100 C252 100 266 102 266 108 L266 128 Z" fill="#fff" stroke={INK} strokeWidth="1.4" />
+            <path d="M84 128 L84 108 C84 102 98 100 114 100 C130 100 144 102 144 108 L144 128 Z" fill={FILL} stroke={INK} strokeWidth="1.4" />
+            <path d="M144 128 L144 108 C144 102 159 100 175 100 C191 100 206 102 206 108 L206 128 Z" fill={FILL} stroke={INK} strokeWidth="1.4" />
+            <path d="M206 128 L206 108 C206 102 220 100 236 100 C252 100 266 102 266 108 L266 128 Z" fill={FILL} stroke={INK} strokeWidth="1.4" />
 
             {/* Upholstered base rail & tapered legs */}
             <rect x="84" y="128" width="182" height="18" rx="3" fill={FILL} stroke={INK} strokeWidth="1.5" />
@@ -303,8 +336,8 @@ function SofaUShape({ m }) {
             <line x1="56" y1="124" x2="116" y2="124" stroke={INK} strokeWidth="1.2" />
             <line x1="232" y1="124" x2="292" y2="124" stroke={INK} strokeWidth="1.2" />
             {/* Center seat cushions */}
-            <path d="M116 128 L116 108 C116 102 128 100 145 100 C162 100 174 102 174 108 L174 128 Z" fill="#fff" stroke={INK} strokeWidth="1.4" />
-            <path d="M174 128 L174 108 C174 102 186 100 203 100 C220 100 232 102 232 108 L232 128 Z" fill="#fff" stroke={INK} strokeWidth="1.4" />
+            <path d="M116 128 L116 108 C116 102 128 100 145 100 C162 100 174 102 174 108 L174 128 Z" fill={FILL} stroke={INK} strokeWidth="1.4" />
+            <path d="M174 128 L174 108 C174 102 186 100 203 100 C220 100 232 102 232 108 L232 128 Z" fill={FILL} stroke={INK} strokeWidth="1.4" />
             <rect x="116" y="128" width="116" height="20" rx="2" fill={FILL} stroke={INK} strokeWidth="1.4" />
             <path d="M64 148 L64 158 M284 148 L284 158" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
 
@@ -358,8 +391,8 @@ function SofaCorner({ m }) {
             <path d="M54 148 L54 94 C54 86 66 84 94 84 L124 84 C128 84 130 90 130 100 L130 148 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
             <line x1="56" y1="124" x2="130" y2="124" stroke={INK} strokeWidth="1.2" />
             {/* Seat cushions */}
-            <path d="M130 128 L130 108 C130 102 146 100 165 100 C184 100 198 102 198 108 L198 128 Z" fill="#fff" stroke={INK} strokeWidth="1.4" />
-            <path d="M198 128 L198 108 C198 102 214 100 233 100 C252 100 266 102 266 108 L266 128 Z" fill="#fff" stroke={INK} strokeWidth="1.4" />
+            <path d="M130 128 L130 108 C130 102 146 100 165 100 C184 100 198 102 198 108 L198 128 Z" fill={FILL} stroke={INK} strokeWidth="1.4" />
+            <path d="M198 128 L198 108 C198 102 214 100 233 100 C252 100 266 102 266 108 L266 128 Z" fill={FILL} stroke={INK} strokeWidth="1.4" />
             {/* Right curved arm */}
             <path d="M266 148 L266 96 C266 82 274 78 282 80 C288 82 290 90 290 98 L288 148 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
             <rect x="130" y="128" width="136" height="20" rx="2" fill={FILL} stroke={INK} strokeWidth="1.4" />
@@ -393,9 +426,9 @@ function Sofa3Plus2({ m }) {
             <path d="M180 104 L180 68 C180 56 192 52 208 52 C224 52 236 56 236 68 L236 104" fill={FILL} stroke={INK} strokeWidth="1.4" />
             <path d="M52 146 L50 98 C50 84 60 80 68 82 C74 84 76 90 74 98 L72 146 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.4" />
             <path d="M252 146 L254 98 C254 84 244 80 236 82 C230 84 228 90 230 98 L232 146 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.4" />
-            <rect x="72" y="104" width="53" height="24" rx="5" fill="#fff" stroke={INK} strokeWidth="1.3" />
-            <rect x="125" y="104" width="54" height="24" rx="5" fill="#fff" stroke={INK} strokeWidth="1.3" />
-            <rect x="179" y="104" width="53" height="24" rx="5" fill="#fff" stroke={INK} strokeWidth="1.3" />
+            <rect x="72" y="104" width="53" height="24" rx="5" fill={FILL} stroke={INK} strokeWidth="1.3" />
+            <rect x="125" y="104" width="54" height="24" rx="5" fill={FILL} stroke={INK} strokeWidth="1.3" />
+            <rect x="179" y="104" width="53" height="24" rx="5" fill={FILL} stroke={INK} strokeWidth="1.3" />
             <rect x="72" y="128" width="160" height="18" rx="3" fill={FILL} stroke={INK} strokeWidth="1.4" />
             <path d="M62 146 L60 158 M242 146 L244 158" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
 
@@ -405,8 +438,8 @@ function Sofa3Plus2({ m }) {
             <path d="M356 104 L356 68 C356 56 368 52 384 52 C400 52 412 56 412 68 L412 104" fill={FILL} stroke={INK} strokeWidth="1.4" />
             <path d="M284 146 L282 98 C282 84 292 80 300 82 C306 84 308 90 306 98 L304 146 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.4" />
             <path d="M428 146 L430 98 C430 84 420 80 412 82 C406 84 404 90 406 98 L408 146 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.4" />
-            <rect x="304" y="104" width="52" height="24" rx="5" fill="#fff" stroke={INK} strokeWidth="1.3" />
-            <rect x="356" y="104" width="52" height="24" rx="5" fill="#fff" stroke={INK} strokeWidth="1.3" />
+            <rect x="304" y="104" width="52" height="24" rx="5" fill={FILL} stroke={INK} strokeWidth="1.3" />
+            <rect x="356" y="104" width="52" height="24" rx="5" fill={FILL} stroke={INK} strokeWidth="1.3" />
             <rect x="304" y="128" width="104" height="18" rx="3" fill={FILL} stroke={INK} strokeWidth="1.4" />
             <path d="M294 146 L292 158 M418 146 L420 158" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
 
@@ -426,8 +459,8 @@ function SofaBed({ m }) {
             <path d="M174 90 L174 58 C174 48 194 44 222 44 C250 44 270 48 270 58 L270 90" fill={FILL} stroke={INK} strokeWidth="1.5" />
             <path d="M58 122 L56 80 C56 68 68 64 78 66 C84 68 86 74 84 82 L82 122 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
             <path d="M292 122 L294 80 C294 68 282 64 272 66 C266 68 264 74 266 82 L268 122 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
-            <rect x="82" y="88" width="93" height="20" rx="4" fill="#fff" stroke={INK} strokeWidth="1.3" />
-            <rect x="175" y="88" width="93" height="20" rx="4" fill="#fff" stroke={INK} strokeWidth="1.3" />
+            <rect x="82" y="88" width="93" height="20" rx="4" fill={FILL} stroke={INK} strokeWidth="1.3" />
+            <rect x="175" y="88" width="93" height="20" rx="4" fill={FILL} stroke={INK} strokeWidth="1.3" />
             <rect x="82" y="108" width="186" height="14" rx="2" fill={FILL} stroke={INK} strokeWidth="1.4" />
             {/* Pull-out mattress extension */}
             <rect
@@ -468,8 +501,8 @@ function SofaRecliner({ m }) {
             <path d="M56 150 L54 96 C54 80 68 74 78 78 C84 80 86 88 84 98 L82 150 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
             <path d="M292 150 L294 96 C294 80 280 74 270 78 C264 80 262 88 264 98 L266 150 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
             {/* Deep seat & footrest apron */}
-            <path d="M82 126 L82 104 C82 98 100 96 127 96 C154 96 174 98 174 104 L174 126 Z" fill="#fff" stroke={INK} strokeWidth="1.4" />
-            <path d="M174 126 L174 104 C174 98 194 96 221 96 C248 96 266 98 266 104 L266 126 Z" fill="#fff" stroke={INK} strokeWidth="1.4" />
+            <path d="M82 126 L82 104 C82 98 100 96 127 96 C154 96 174 98 174 104 L174 126 Z" fill={FILL} stroke={INK} strokeWidth="1.4" />
+            <path d="M174 126 L174 104 C174 98 194 96 221 96 C248 96 266 98 266 104 L266 126 Z" fill={FILL} stroke={INK} strokeWidth="1.4" />
             <rect x="82" y="126" width="184" height="24" rx="3" fill={FILL} stroke={INK} strokeWidth="1.5" />
             <line x1="174" y1="126" x2="174" y2="150" stroke={INK} strokeWidth="1.2" />
 
@@ -490,7 +523,7 @@ function SofaArmchair({ m }) {
             <path d="M114 104 L114 60 C114 48 134 44 165 44 C196 44 216 48 216 60 L216 104" fill={FILL} stroke={INK} strokeWidth="1.5" />
             <path d="M96 146 L94 96 C94 82 106 76 116 78 C122 80 124 88 122 96 L120 146 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
             <path d="M234 146 L236 96 C236 82 224 76 214 78 C208 80 206 88 208 96 L210 146 Z" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
-            <path d="M120 128 L120 106 C120 100 138 98 165 98 C192 98 210 100 210 106 L210 128 Z" fill="#fff" stroke={INK} strokeWidth="1.4" />
+            <path d="M120 128 L120 106 C120 100 138 98 165 98 C192 98 210 100 210 106 L210 128 Z" fill={FILL} stroke={INK} strokeWidth="1.4" />
             <rect x="120" y="128" width="90" height="18" rx="3" fill={FILL} stroke={INK} strokeWidth="1.5" />
             <path d="M106 146 L102 160 M224 146 L228 160" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
 
@@ -529,12 +562,12 @@ function BedBlueprint({ m, variant }) {
             <line x1="144" y1="50" x2="144" y2="102" stroke={SOFT} strokeWidth="0.9" strokeOpacity="0.5" />
             <line x1="179" y1="50" x2="179" y2="102" stroke={SOFT} strokeWidth="0.9" strokeOpacity="0.5" />
             {/* Mattress & base */}
-            <rect x="74" y="102" width="140" height="20" rx="5" fill="#fff" stroke={INK} strokeWidth="1.4" />
+            <rect x="74" y="102" width="140" height="20" rx="5" fill={FILL} stroke={INK} strokeWidth="1.4" />
             <rect x="74" y="122" width="140" height="26" rx="2" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
             {isDivan && (
                 <>
-                    <rect x="84" y="128" width="54" height="14" rx="2" fill="#fff" stroke={INK} strokeWidth="1" />
-                    <rect x="150" y="128" width="54" height="14" rx="2" fill="#fff" stroke={INK} strokeWidth="1" />
+                    <rect x="84" y="128" width="54" height="14" rx="2" fill={FILL} stroke={INK} strokeWidth="1" />
+                    <rect x="150" y="128" width="54" height="14" rx="2" fill={FILL} stroke={INK} strokeWidth="1" />
                 </>
             )}
             <rect x="80" y="148" width="10" height="8" rx="1.5" fill={INK} />
@@ -544,7 +577,7 @@ function BedBlueprint({ m, variant }) {
             <ViewTag x={346} y={18} text={isOttoman ? 'Side & ottoman lift' : 'Side length'} />
             <rect x="268" y="44" width="14" height="104" rx="3" fill={FILL} stroke={INK} strokeWidth="1.5" />
             <rect x="282" y="120" width="142" height="28" rx="2" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
-            <rect x="282" y="102" width="142" height="18" rx="4" fill="#fff" stroke={INK} strokeWidth="1.4" />
+            <rect x="282" y="102" width="142" height="18" rx="4" fill={FILL} stroke={INK} strokeWidth="1.4" />
             {isOttoman && (
                 <>
                     <path
@@ -561,8 +594,8 @@ function BedBlueprint({ m, variant }) {
             )}
             {isDivan && (
                 <>
-                    <rect x="296" y="126" width="52" height="15" rx="2" fill="#fff" stroke={INK} strokeWidth="1" />
-                    <rect x="358" y="126" width="52" height="15" rx="2" fill="#fff" stroke={INK} strokeWidth="1" />
+                    <rect x="296" y="126" width="52" height="15" rx="2" fill={FILL} stroke={INK} strokeWidth="1" />
+                    <rect x="358" y="126" width="52" height="15" rx="2" fill={FILL} stroke={INK} strokeWidth="1" />
                 </>
             )}
             <rect x="272" y="148" width="9" height="8" rx="1.5" fill={INK} />
@@ -597,7 +630,7 @@ function BedMattress({ m }) {
             {/* Front-right side wall (Length side) */}
             <path
                 d="M226 154 Q232 154 242 150 L368 100 Q372 98 372 94 L372 116 Q372 120 368 122 L242 172 Q232 176 226 176 Z"
-                fill="#fff"
+                fill={FILL}
                 stroke={INK}
                 strokeWidth="1.5"
                 strokeLinejoin="round"
@@ -683,56 +716,144 @@ function TableBlueprint({ m, variant }) {
 
 /* ---------- Chairs ---------- */
 
-function ChairBlueprint({ m, variant }) {
-    const isStool = variant === 'chair-bar-stool';
-    const isOffice = variant === 'chair-office';
-    const isAccent = variant === 'chair-accent';
-
+function DiningChairFront({ isStool }) {
+    const top = isStool ? 50 : 38;
+    const seatY = isStool ? 86 : 100;
+    const buttons = [];
+    for (let row = 0; row < (isStool ? 2 : 3); row += 1) {
+        for (let col = 0; col < 4 - (row % 2); col += 1) {
+            buttons.push([138 + col * 14 + (row % 2) * 7, top + 14 + row * 14]);
+        }
+    }
     return (
-        <>
-            <ViewTag x={160} y={18} text="Front view" />
-            {isOffice ? (
-                <>
-                    <rect x="126" y="42" width="68" height="58" rx="14" fill={FILL} stroke={INK} strokeWidth="1.5" />
-                    <rect x="118" y="100" width="84" height="15" rx="6" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
-                    <line x1="160" y1="115" x2="160" y2="144" stroke={INK} strokeWidth="3" />
-                    <line x1="124" y1="156" x2="196" y2="156" stroke={INK} strokeWidth="2.2" />
-                    <line x1="160" y1="142" x2="124" y2="156" stroke={INK} strokeWidth="1.8" />
-                    <line x1="160" y1="142" x2="196" y2="156" stroke={INK} strokeWidth="1.8" />
-                </>
-            ) : isAccent ? (
-                <>
-                    <path d="M110 54 a50 42 0 0 1 100 0 v48 h-100 z" fill={FILL} stroke={INK} strokeWidth="1.5" />
-                    <rect x="114" y="100" width="92" height="20" rx="7" fill="#fff" stroke={INK} strokeWidth="1.4" />
-                    <line x1="126" y1="120" x2="116" y2="156" stroke={INK} strokeWidth="2.2" />
-                    <line x1="194" y1="120" x2="204" y2="156" stroke={INK} strokeWidth="2.2" />
-                </>
-            ) : (
-                <>
-                    <rect x="126" y={isStool ? 48 : 40} width="68" height={isStool ? 36 : 58} rx="10" fill={FILL} stroke={INK} strokeWidth="1.5" />
-                    <rect x="118" y={isStool ? 84 : 98} width="84" height="15" rx="5" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
-                    <line x1="128" y1={isStool ? 99 : 113} x2="124" y2="156" stroke={INK} strokeWidth="2.2" />
-                    <line x1="192" y1={isStool ? 99 : 113} x2="196" y2="156" stroke={INK} strokeWidth="2.2" />
-                    {isStool && <line x1="126" y1="132" x2="194" y2="132" stroke={INK} strokeWidth="1.6" />}
-                </>
-            )}
-
-            <ViewTag x={346} y={18} text="Side view" />
+        <g>
+            <Floor cx={160} y={156} w={98} />
+            {/* Back: curved top, slightly narrower than the seat */}
             <path
-                d={isStool ? 'M314 48 h13 l5 36 h48 v13 h-62 z' : 'M312 40 h13 l6 58 h52 v15 h-67 z'}
+                d={`M128 ${seatY} V${top + 14} Q128 ${top} 142 ${top - 2} H178 Q192 ${top} 192 ${top + 14} V${seatY} Z`}
                 fill={FILL}
                 stroke={INK}
                 strokeWidth="1.5"
                 strokeLinejoin="round"
             />
-            <line x1="322" y1={isStool ? 97 : 113} x2="316" y2="156" stroke={INK} strokeWidth="2.2" />
-            <line x1="374" y1={isStool ? 97 : 113} x2="380" y2="156" stroke={INK} strokeWidth="2.2" />
-            {isStool && <line x1="319" y1="132" x2="377" y2="132" stroke={INK} strokeWidth="1.6" />}
+            {/* Stud trim */}
+            <path
+                d={`M132 ${seatY - 2} V${top + 15} Q132 ${top + 4} 143 ${top + 2} H177 Q188 ${top + 4} 188 ${top + 15} V${seatY - 2}`}
+                fill="none"
+                stroke={SOFT}
+                strokeWidth="1.6"
+                strokeDasharray="0.1 3.4"
+                strokeLinecap="round"
+            />
+            {/* Button tufting with soft creases */}
+            {buttons.map(([x, y], i) => (
+                <g key={i}>
+                    <circle cx={x} cy={y} r="1.6" fill={INK} />
+                    <circle cx={x} cy={y} r="4.2" fill="none" stroke={SHADOW} strokeWidth="2" />
+                </g>
+            ))}
+            {/* Padded seat */}
+            <path
+                d={`M117 ${seatY + 2} Q117 ${seatY - 4} 124 ${seatY - 4} H196 Q203 ${seatY - 4} 203 ${seatY + 2} V${seatY + 10} Q203 ${seatY + 15} 196 ${seatY + 15} H124 Q117 ${seatY + 15} 117 ${seatY + 10} Z`}
+                fill={FILL_ALT}
+                stroke={INK}
+                strokeWidth="1.5"
+            />
+            {/* Tapered chrome legs */}
+            <path d={`M124 ${seatY + 15} h8 l-2 ${156 - seatY - 15} h-4 z`} fill={METAL} stroke={INK} strokeWidth="1" />
+            <path d={`M188 ${seatY + 15} h8 l-2 ${156 - seatY - 15} h-4 z`} fill={METAL} stroke={INK} strokeWidth="1" />
+            {isStool && <line x1="126" y1="134" x2="194" y2="134" stroke={INK} strokeWidth="1.6" />}
+        </g>
+    );
+}
 
-            <VDim x={82} y1={isStool ? 48 : 40} y2={156} label={m.primaryHeight ? `H ${m.primaryHeight}` : ''} />
-            {m.seatHeight && <VDim x={398} y1={isStool ? 84 : 98} y2={156} label={`Seat ${m.seatHeight}`} side="right" />}
-            <HDim x1={116} x2={204} y={178} label={m.primaryWidth ? `W ${m.primaryWidth}` : ''} />
-            <HDim x1={312} x2={383} y={178} label={m.sideDepth ? `D ${m.sideDepth}` : ''} />
+function DiningChairSide({ isStool }) {
+    const top = isStool ? 50 : 38;
+    const seatY = isStool ? 86 : 100;
+    return (
+        <g>
+            <Floor cx={347} y={156} w={84} />
+            {/* Raked, padded back */}
+            <path
+                d={`M318 ${seatY + 2} L314 ${top + 6} Q314 ${top - 2} 322 ${top - 2} Q330 ${top - 2} 330 ${top + 8} L334 ${seatY - 2} Z`}
+                fill={FILL}
+                stroke={INK}
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+            />
+            {/* Seat cushion */}
+            <path
+                d={`M316 ${seatY - 3} H376 Q383 ${seatY - 3} 383 ${seatY + 4} V${seatY + 9} Q383 ${seatY + 15} 376 ${seatY + 15} H316 Z`}
+                fill={FILL_ALT}
+                stroke={INK}
+                strokeWidth="1.5"
+            />
+            {/* Straight front leg, curved (sabre) back leg */}
+            <path d={`M370 ${seatY + 15} h7 l-1 ${156 - seatY - 15} h-5 z`} fill={METAL} stroke={INK} strokeWidth="1" />
+            <path
+                d={`M320 ${seatY + 15} q-2 ${(156 - seatY) * 0.55} -9 ${156 - seatY - 15} h5 q6 -${(156 - seatY) * 0.3} 11 -${156 - seatY - 15} z`}
+                fill={METAL}
+                stroke={INK}
+                strokeWidth="1"
+            />
+            {isStool && <line x1="316" y1="134" x2="378" y2="134" stroke={INK} strokeWidth="1.6" />}
+        </g>
+    );
+}
+
+function ChairBlueprint({ m, variant }) {
+    const isStool = variant === 'chair-bar-stool';
+    const isOffice = variant === 'chair-office';
+    const isAccent = variant === 'chair-accent';
+    const top = isStool ? 50 : 38;
+    const seatY = isStool ? 86 : 100;
+
+    if (isOffice || isAccent) {
+        return (
+            <>
+                <ViewTag x={160} y={18} text="Front view" />
+                <Floor cx={160} y={156} w={96} />
+                {isOffice ? (
+                    <>
+                        <rect x="126" y="42" width="68" height="58" rx="14" fill={FILL} stroke={INK} strokeWidth="1.5" />
+                        <rect x="118" y="100" width="84" height="15" rx="6" fill={FILL_ALT} stroke={INK} strokeWidth="1.5" />
+                        <rect x="157" y="115" width="6" height="29" fill={METAL} stroke={INK} strokeWidth="1" />
+                        <line x1="124" y1="156" x2="196" y2="156" stroke={INK} strokeWidth="2.2" />
+                        <line x1="160" y1="142" x2="124" y2="156" stroke={INK} strokeWidth="1.8" />
+                        <line x1="160" y1="142" x2="196" y2="156" stroke={INK} strokeWidth="1.8" />
+                    </>
+                ) : (
+                    <>
+                        <path d="M110 54 a50 42 0 0 1 100 0 v48 h-100 z" fill={FILL} stroke={INK} strokeWidth="1.5" />
+                        <rect x="114" y="100" width="92" height="20" rx="7" fill={FILL_ALT} stroke={INK} strokeWidth="1.4" />
+                        <path d="M124 120 h6 l-10 36 h-5 z" fill={METAL} stroke={INK} strokeWidth="1" />
+                        <path d="M190 120 h6 l10 36 h-5 z" fill={METAL} stroke={INK} strokeWidth="1" />
+                    </>
+                )}
+                <ViewTag x={346} y={18} text="Side view" />
+                <Floor cx={347} y={156} w={84} />
+                <path d="M312 40 h13 l6 58 h52 v15 h-67 z" fill={FILL} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+                <line x1="322" y1="113" x2="316" y2="156" stroke={INK} strokeWidth="2.2" />
+                <line x1="374" y1="113" x2="380" y2="156" stroke={INK} strokeWidth="2.2" />
+                <VDim x={82} y1={40} y2={156} label={m.primaryHeight ? `H ${m.primaryHeight}` : ''} />
+                {m.seatHeight && <VDim x={398} y1={98} y2={156} label={`Seat ${m.seatHeight}`} side="right" />}
+                <HDim x1={110} x2={210} y={178} label={m.primaryWidth ? `W ${m.primaryWidth}` : ''} />
+                <HDim x1={312} x2={383} y={178} label={m.sideDepth ? `D ${m.sideDepth}` : ''} />
+            </>
+        );
+    }
+
+    return (
+        <>
+            <ViewTag x={160} y={18} text="Front view" />
+            <DiningChairFront isStool={isStool} />
+            <ViewTag x={346} y={18} text="Side view" />
+            <DiningChairSide isStool={isStool} />
+
+            <VDim x={92} y1={top - 2} y2={156} label={m.primaryHeight ? `H ${m.primaryHeight}` : ''} />
+            {m.seatHeight && <VDim x={402} y1={seatY - 3} y2={156} label={`Seat ${m.seatHeight}`} side="right" />}
+            <HDim x1={117} x2={203} y={178} label={m.primaryWidth ? `W ${m.primaryWidth}` : ''} />
+            <HDim x1={311} x2={383} y={178} label={m.sideDepth ? `D ${m.sideDepth}` : ''} />
         </>
     );
 }
@@ -888,7 +1009,7 @@ function OutdoorEgg({ m }) {
             <ViewTag x={175} y={18} text="Front view" />
             <path d="M175 40 v16 M124 158 h102" stroke={INK} strokeWidth="2.4" />
             <ellipse cx="175" cy="96" rx="48" ry="46" fill={FILL} stroke={INK} strokeWidth="1.5" />
-            <ellipse cx="175" cy="110" rx="30" ry="20" fill="#fff" stroke={INK} strokeWidth="1.2" />
+            <ellipse cx="175" cy="110" rx="30" ry="20" fill={FILL} stroke={INK} strokeWidth="1.2" />
 
             <ViewTag x={360} y={18} text="Side view" />
             <path d="M332 158 h56 M334 158 c-8 -64 6 -118 38 -118" fill="none" stroke={INK} strokeWidth="2.2" />
@@ -1027,6 +1148,7 @@ export default function DimensionDiagram({
                 aria-label={`${label} dimension diagram${spokenParts.length ? `: ${spokenParts.join(', ')}` : ''}`}
                 className="w-full h-auto max-h-60 select-none"
             >
+                <DiagramDefs />
                 {renderShape(shape, metrics)}
             </svg>
 

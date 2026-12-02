@@ -2,12 +2,33 @@ import { useState } from 'react';
 import { FABRIC_INFOGRAPHICS } from '../../data/products';
 import { validateSafeImageUrl } from '../../utils/security';
 
-/** Tappable colour chart for the selected fabric. Choosing a shade sets the colour. */
-export default function FabricSwatchChart({ fabric, chosenColor, onChooseColor, customImages }) {
+/** Plain colour name for matching, e.g. "Plush Velvet - Steel" -> "steel". */
+const shadeKey = (name) => String(name || '').split(' - ').pop().trim().toLowerCase();
+
+/**
+ * Tappable colour chart for the selected fabric, showing ONLY the shades this product
+ * comes in (not the fabric's whole range). Choosing a shade sets the colour.
+ */
+export default function FabricSwatchChart({ fabric, chosenColor, onChooseColor, customImages, colors = [] }) {
     const [imageFailed, setImageFailed] = useState({});
-    const chart = fabric ? FABRIC_INFOGRAPHICS[fabric] : null;
-    const customImage = fabric ? validateSafeImageUrl(customImages?.[fabric]) : '';
-    const imageUrl = customImage || (chart?.image && !imageFailed[fabric] ? chart.image : '');
+    const fullChart = fabric ? FABRIC_INFOGRAPHICS[fabric] : null;
+    const offered = new Set((colors || []).map(shadeKey));
+    const swatches = (fullChart?.swatches || []).filter((sw) => offered.has(shadeKey(sw.name)));
+    // Three per row; a last row of one or two shades stretches to fill the width.
+    const rest = swatches.length % 3;
+    const lastRowStart = swatches.length - rest;
+    const chart = swatches.length
+        ? {
+              ...fullChart,
+              swatches: swatches.map((sw, i) => ({
+                  ...sw,
+                  span: i < lastRowStart || rest === 0 ? 1 : rest === 1 ? 3 : 1.5,
+              })),
+          }
+        : null;
+    // The admin's own fabric image shows the whole range, so it is only used when it is all there is.
+    const customImage = fabric && !fullChart ? validateSafeImageUrl(customImages?.[fabric]) : '';
+    const imageUrl = customImage || '';
 
     if (!chart && !imageUrl) return null;
 

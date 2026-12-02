@@ -235,10 +235,10 @@ export function extractDiagramMetrics({
         sideDepth = rawDepth;
         primaryHeight = rawHeight || rawLength;
     } else if (shape === 'bed-mattress') {
-        // Mattress: width = across top, length = head-to-foot, depth/height = thickness
+        // Mattress: width = across, length = head-to-foot, thickness = height (legacy: depth)
         primaryWidth = rawWidth;
         sideDepth = rawLength;
-        primaryHeight = rawDepth || rawHeight;
+        primaryHeight = rawHeight || rawDepth;
         sideDepthLabel = 'Length';
         primaryHeightLabel = 'Depth';
     } else if (shape.startsWith('bed-')) {
@@ -247,7 +247,7 @@ export function extractDiagramMetrics({
         sideDepth = rawLength;
         primaryHeight = rawHeight || rawDepth;
         sideDepthLabel = 'Length';
-        primaryHeightLabel = 'Headboard H';
+        primaryHeightLabel = 'Height';
     } else if (shape.startsWith('chair-') || shape === 'outdoor-egg') {
         // Chairs: width = chair width, depth = front-to-back depth (or legacy length), height = total height (or legacy depth)
         primaryWidth = rawWidth;
@@ -261,18 +261,20 @@ export function extractDiagramMetrics({
     } else if (shape.startsWith('table-') || shape.startsWith('cabinet-') || shape === 'outdoor-dining') {
         // Tables & low cabinets: length/width = horizontal span, depth = front-to-back, height = vertical height
         if (rawHeight) {
+            // Older products kept the side-to-side size in "length"; new ones leave length empty.
             primaryWidth = rawLength || rawWidth;
             sideDepth = rawDepth || (rawLength && rawWidth ? rawWidth : '');
             primaryHeight = rawHeight;
         } else {
+            // Legacy: length = long side, width = front to back, depth = height
             primaryWidth = rawLength || rawWidth;
             sideDepth = rawLength && rawWidth ? rawWidth : '';
             primaryHeight = rawDepth;
         }
-        primaryWidthLabel = shape.startsWith('table-') ? 'Length' : 'Width';
     } else {
         // Sofas & outdoor sofa sets
         if (rawHeight) {
+            // Older products kept the side-to-side size in "length"; new ones leave length empty.
             primaryWidth = rawLength || rawWidth;
             sideDepth = rawDepth || (rawLength && rawWidth ? rawWidth : '');
             primaryHeight = rawHeight;
@@ -330,4 +332,16 @@ export function extractDiagramMetrics({
     );
 
     return { ...metrics, hasAny };
+}
+
+/**
+ * The size boxes shown above the drawing, in the same order and wording as the drawing,
+ * so both always agree (W × D × H; beds W × L × H; mattresses W × L × depth).
+ */
+export function dimensionRows(metrics) {
+    return [
+        [metrics.primaryWidthLabel, metrics.primaryWidthFull],
+        [metrics.sideDepthLabel, metrics.sideDepthFull],
+        [metrics.primaryHeightLabel, metrics.primaryHeightFull],
+    ].filter(([, value]) => value);
 }

@@ -3,6 +3,7 @@
  * (see tests/import.test.js) - the modal only handles the screen.
  */
 import { sanitizeText, validateSafeImageUrl } from '../../../utils/security';
+import { isFinishLabel } from '../../../utils/colors';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const OPTION_FIELDS = ['fabrics', 'sizes', 'mattresses', 'liftOptions'];
@@ -50,12 +51,30 @@ Price
 
 Options and sizes
 6. Format sizes and dimensions with BOTH cm and ft/in, e.g. "5ft King (150 × 200 cm)" or "215 cm (7ft 1in)".
+
+Dimensions - "variations.structuredDimensions" (use exactly these fields, the way UK furniture shops list them)
+6a. "width"  = side to side across the front (for beds and mattresses: across the headboard / the short side).
+    "depth"  = front to back (sofas, chairs, tables, wardrobes, cabinets, sideboards).
+    "height" = floor to the highest point (beds: to the top of the headboard; mattresses: the thickness, top to bottom).
+    "length" = ONLY for beds and mattresses: head to foot. Leave "length" empty for everything else.
+6b. So: sofas, chairs, stools, tables, wardrobes, cabinets: width, depth, height. Beds: width, length, height. Mattresses: width, length, height (thickness).
+    Dining sets: the table's width, depth and height; put chair sizes in "custom".
+    Corner and U-shape sofas: the overall width, overall depth (longest side to side and front to back), height.
+6c. Put extra measurements in "custom" as labelled pairs separated by " | ", e.g. "Seat height: 47 cm (1ft 7in) | Arm height: 62 cm (2ft 0in) | Sleeping area: 188 × 120 cm | Storage depth: 25 cm (10in)". Use these exact labels where they apply: Seat height, Seat width, Seat depth, Arm height, Reclined depth, Headrest up, Sleeping area, Storage depth.
+6d. If sizes differ (e.g. bed sizes, 3 or 4 seater), give each size its own entry in "bySize" using the exact size name, and keep "default" for the size shown first.
+6e. If an object you are given already has "structuredDimensions" in an older layout (e.g. a chair with length 50, width 55, depth 96 and no height), convert it: work out which number is which from the product type (a dining chair is about 45-60 cm wide and deep and 85-105 cm tall) and rewrite it in the layout above. Never invent a measurement that is not in the notes or the existing data.
 7. Only include "mattresses" and "liftOptions" for beds; use empty arrays [] otherwise.
 8. "priceDeltas" holds the price difference in GBP from the base price for an option (omit for no difference, negative for cheaper).
 
 Categories and colours
 9. Category: use one of our existing categories when it fits: ${categoryList}. If none fits, use a short new category name (e.g. "Mirrors", "Rugs") - it will be created automatically. "subcategory" is optional and may also be new.
-10. "colors" lists every colour the product comes in. "finishes" lists non-colour finishes (e.g. "High Gloss", "Matt", "Brushed Oak", "Chrome Legs"). Both may contain new names.${colourList ? `\n    Colours we already use (reuse the exact spelling where one matches): ${colourList}.` : ''}
+10. Colours and finishes - keep them strictly apart:
+    - "colors" holds ONLY the colours the customer chooses between for the main body or upholstery (e.g. "Dark Grey", "Silver Grey", "Cream"). Plain colour names only.
+    - NEVER put legs, feet, frames, handles, studs, knockers, materials or sheens in "colors". "Chrome Legs", "Black Wood", "Black Metal", "Gold Feet" and "High Gloss" are NOT colours.
+    - "finishes" holds those instead, always naming the part, e.g. "Chrome Legs", "Black Wooden Legs", "Black Metal Legs", "Gold Feet", "Chrome Ring Knocker", "High Gloss", "Matt".
+    - If a colour is tied to a finish (e.g. "Grey with black legs"), put "Grey" in "colors" and "Black Wooden Legs" in "finishes".
+    - Fabric types (e.g. "Plush Velvet", "Chenille") go in "variations.fabrics", not in colours.
+    - Both lists may contain new names.${colourList ? `\n    Colours we already use (reuse the exact spelling where one matches): ${colourList}.` : ''}
 11. For every colour or finish that is NOT in that list, add an entry to "colorHex" with a 6-digit hex code that best represents it, so we can show a swatch.
 
 Other fields
@@ -89,8 +108,10 @@ JSON shape:
       "mattresses": { "Orthopaedic": 129 }
     },
     "structuredDimensions": {
-      "default": { "length": "205 cm (6ft 9in)", "width": "148 cm (4ft 10in)", "depth": "137 cm (4ft 6in)", "custom": "" },
-      "bySize": {}
+      "default": { "width": "148 cm (4ft 10in)", "length": "205 cm (6ft 9in)", "height": "137 cm (4ft 6in)", "custom": "Storage depth: 25 cm (10in)" },
+      "bySize": {
+        "5ft King (150 × 200 cm)": { "width": "163 cm (5ft 4in)", "length": "215 cm (7ft 1in)", "height": "137 cm (4ft 6in)" }
+      }
     }
   }
 }
@@ -162,10 +183,16 @@ export function normaliseImportedProduct(raw, known = {}, options = {}) {
     const previous = Number(raw.previousPrice ?? raw.previous_price);
     const v = raw.variations && typeof raw.variations === 'object' ? raw.variations : {};
 
-    // Colours and finishes share one list on the site ("Colours & finishes").
-    const colours = cleanNames([...list(raw.colors ?? raw.colours), ...list(raw.finishes)], 35).map(
-        (c) => canonical(c, known.colours || [])
+    // Colours and finishes share one list on the site; the shop tells them apart by name
+    // (utils/colors.js). A finish the AI listed without a part name ("Chrome") gets "Finish"
+    // added so it is never shown as a colour, and a finish listed under colours is moved.
+    const rawColours = cleanNames(list(raw.colors ?? raw.colours), 35);
+    const rawFinishes = cleanNames(list(raw.finishes), 35).map((f) =>
+        isFinishLabel(f) ? f : sanitizeText(`${f} Finish`, 35)
     );
+    const colours = [...rawColours, ...rawFinishes]
+        .filter((c, i, all) => all.indexOf(c) === i)
+        .map((c) => canonical(c, known.colours || []));
 
     const colorHex = {};
     const rawHex = raw.colorHex ?? raw.colourHex;

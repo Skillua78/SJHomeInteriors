@@ -18,7 +18,7 @@ const KEYWORDS = [
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const HARDWARE_FINISH_RE =
-    /\b(legs?|feet|accents?|trim|handles?|frame|base|hardware|knocker|studs?|castors?)\b/i;
+    /\b(legs?|feet|accents?|trim|handles?|frame|base|hardware|knocker|studs?|castors?|chrome|metal|metallic|steel|brass|wood|wooden|finish)\b/i;
 const SURFACE_FINISH_RE =
     /^(high gloss|gloss|matt|matte|satin|lacquered|polished|polished metal|brushed metal|brushed steel|brushed brass|chrome finish|sintered stone|tempered glass|mirrored)$/i;
 

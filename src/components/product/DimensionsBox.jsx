@@ -1,5 +1,6 @@
 import { Ruler } from 'lucide-react';
 import DimensionDiagram from './DimensionDiagram';
+import { dimensionRows, extractDiagramMetrics, resolveFurnitureShape } from './dimensionDiagramModel';
 
 /** Dimensions for the chosen size (falling back to the product's defaults), plus a visual diagram. */
 export default function DimensionsBox({
@@ -19,14 +20,12 @@ export default function DimensionsBox({
     const depth = forSize.depth || fallback.depth || '';
     const height = forSize.height || fallback.height || '';
 
-    const dim = {
-        Length: length,
-        Width: width,
-        Depth: depth,
-        Height: height,
-    };
     const note = forSize.custom || fallback.custom || '';
-    const cells = Object.entries(dim).filter(([, value]) => value);
+    // Same reading as the drawing below, so the boxes and the drawing always agree.
+    const shape = resolveFurnitureShape(category, subcategory, productName);
+    const cells = dimensionRows(
+        extractDiagramMetrics({ length, width, depth, height, custom: note, legacyDimensions, shape })
+    );
 
     if (cells.length === 0 && !note && legacyDimensions.length === 0) return null;
 
