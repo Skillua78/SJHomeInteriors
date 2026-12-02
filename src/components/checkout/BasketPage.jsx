@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ShoppingBag, Info } from 'lucide-react';
 import { api } from '../../utils/api';
-import { assemblyOffer, cartTotals } from '../../utils/catalogModel';
+import { assemblyOffer, cartSaving, cartTotals } from '../../utils/catalogModel';
 import BasketLines from './BasketLines';
 import OrderSummary from './OrderSummary';
 import CheckoutForm from './CheckoutForm';
@@ -46,6 +46,7 @@ export default function BasketPage({
     const [error, setError] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [confirmedOrder, setConfirmedOrder] = useState(null);
+    const [bank, setBank] = useState(null); // sent by the server with a bank transfer order
     // The delivery charge depends on how far the address is from the showroom; the server works it out.
     const [quote, setQuote] = useState(NO_QUOTE);
 
@@ -145,6 +146,7 @@ export default function BasketPage({
                 window.location.assign(result.redirectUrl);
                 return;
             }
+            setBank(result.bank || null);
             setConfirmedOrder(result.order);
             onClearCart();
             onOrderPlaced?.();
@@ -173,7 +175,7 @@ export default function BasketPage({
             <OrderConfirmation
                 order={confirmedOrder}
                 onBackToShop={onBackToShop}
-                bankInstructions={siteSettings?.bankTransferInstructions}
+                bank={bank}
             />
         );
     }
@@ -242,7 +244,6 @@ export default function BasketPage({
                                 submitting={submitting}
                                 onSubmit={handleSubmit}
                                 onOpenLegal={onOpenLegal}
-                                bankInstructions={siteSettings?.bankTransferInstructions}
                             />
                         ) : (
                             <MaintenanceNotice siteSettings={siteSettings} onNavigate={onNavigate} />
@@ -256,6 +257,7 @@ export default function BasketPage({
                             deliveryInfo={deliveryInfo}
                             assemblyAdded={wantsAssembly}
                             itemCount={itemCount}
+                            saving={cartSaving(cart)}
                             paymentOptions={siteSettings?.paymentOptions}
                         />
                     </div>

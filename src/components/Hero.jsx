@@ -86,7 +86,7 @@ export default function Hero({ onNavigate, siteSettings, ready = true, onAdminEd
                         <img
                             key={imgUrl + idx}
                             src={imgUrl}
-                            alt={isActive ? `SJ Home Interiors showroom, photo ${idx + 1} of ${count}` : ''}
+                            alt={isActive ? `S&J Home Interiors showroom, photo ${idx + 1} of ${count}` : ''}
                             aria-hidden={!isActive}
                             decoding="async"
                             fetchPriority={idx === 0 ? 'high' : 'low'}

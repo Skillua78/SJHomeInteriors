@@ -355,6 +355,15 @@ export default function ProductModal({
                                                     </button>
                                                 ))}
                                             </div>
+                                            {activeDetail &&
+                                                choiceItems.length > 1 &&
+                                                selections.color &&
+                                                photoIndexForColour(selections.color) === -1 && (
+                                                    <p role="status" className="mt-2 text-xs text-stone-600">
+                                                        We don’t have a photo tagged {selections.color} yet, so the
+                                                        pictures may show a different {choiceLabel.toLowerCase()}.
+                                                    </p>
+                                                )}
                                         </fieldset>
                                     )}
 

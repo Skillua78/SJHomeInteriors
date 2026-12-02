@@ -122,7 +122,7 @@ export function createCheckoutSession(env, { order, lines, deliveryPence, assemb
             locale: 'en-GB',
             metadata: { order_id: order.id },
             payment_intent_data: {
-                description: `SJ Home Interiors order ${order.id}`,
+                description: `S&J Home Interiors order ${order.id}`,
                 metadata: { order_id: order.id },
             },
             expires_at: Math.floor(Date.now() / 1000) + 60 * 60,

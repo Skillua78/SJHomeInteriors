@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../utils/api';
-import { validateSafeImageUrl } from '../utils/security';
+import { sizedImage } from '../utils/security';
 import { pickSimilar } from '../utils/storefront';
 import { formatGBP } from '../../shared/pricing.js';
 import StarRating from './ui/StarRating';
@@ -54,9 +54,9 @@ export default function SimilarProducts({ product, onSelect }) {
                                 className="group block w-full text-left rounded-2xl border border-stone-200 bg-white overflow-hidden hover:border-stone-400 hover:shadow-md transition"
                             >
                                 <span className="block aspect-[4/3] bg-linen overflow-hidden">
-                                    {validateSafeImageUrl(p.image) && (
+                                    {sizedImage(p.image, 400) && (
                                         <img
-                                            src={validateSafeImageUrl(p.image)}
+                                            src={sizedImage(p.image, 400)}
                                             alt=""
                                             loading="lazy"
                                             className="w-full h-full object-cover group-hover:scale-105 transition duration-500"

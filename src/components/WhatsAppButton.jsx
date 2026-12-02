@@ -10,7 +10,7 @@ import { whatsAppLink } from '../utils/storefront';
  */
 export default function WhatsAppButton({ siteSettings, hidden = false, raised = false }) {
     if (hidden) return null;
-    const href = whatsAppLink(siteSettings, 'Hello SJ Home Interiors, I have a question about your furniture.');
+    const href = whatsAppLink(siteSettings, 'Hello S&J Home Interiors, I have a question about your furniture.');
 
     return (
         <a

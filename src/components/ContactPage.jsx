@@ -29,7 +29,7 @@ export default function ContactPage({ siteSettings }) {
 
     const phone = siteSettings?.phone || '07830 141250';
     const email = siteSettings?.email || 'info@sjhomeinteriors.co.uk';
-    const address = siteSettings?.address || 'High Street, Maltby, Rotherham, S66 8JE';
+    const address = siteSettings?.address || '62 High Street, Maltby, Rotherham, S66 8JE';
     const openingHours =
         siteSettings?.openingHours || 'Mon–Sat: 10:00 AM – 5:00 PM | Sun: 11:00 AM – 4:00 PM';
     const facebookUrl = validateSafeHttpsUrl(siteSettings?.facebookUrl);

@@ -26,13 +26,13 @@ export const PAYMENT_METHODS = [
         id: 'showroom',
         online: false,
         title: 'Reserve now, pay in the Maltby showroom',
-        blurb: 'We hold your items. Pay by card or cash at High Street, Maltby.',
+        blurb: 'We hold your items. Pay by card or cash at 62 High Street, Maltby.',
     },
     {
         id: 'bacs',
         online: false,
         title: 'Bank transfer',
-        blurb: 'We will hold your order until your transfer arrives.',
+        blurb: 'We show you our bank details and your payment reference as soon as you place the order, and hold it until your transfer arrives.',
     },
 ];
 

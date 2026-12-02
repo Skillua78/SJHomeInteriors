@@ -2,6 +2,15 @@
 export default function OptionGroup({ label, options, value, onChange, deltas = {}, action }) {
     if (!options || options.length === 0) return null;
 
+    // One choice is not a decision: show it as a plain detail (it is already selected and priced in).
+    if (options.length === 1) {
+        return (
+            <p className="text-sm font-semibold text-stone-700">
+                {label}: <span className="text-bronze-deep">{options[0]}</span>
+            </p>
+        );
+    }
+
     const deltaText = (name) => {
         const d = Number(deltas[name]) || 0;
         if (d === 0) return '';

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Flame, Sparkles, Edit3, Images, Scale, Check } from 'lucide-react';
-import { validateSafeImageUrl } from '../utils/security';
+import { sizedImage } from '../utils/security';
 import { resolveColorHex, splitColorsAndFinishes } from '../utils/colors';
 import { formatGBP } from '../../shared/pricing.js';
 import StarRating from './ui/StarRating';
@@ -32,8 +32,8 @@ export default function ProductCard({
     const defaultChoice = colors[0] || selectableFinishes[0] || '';
     const [selectedColor, setSelectedColor] = useState(defaultChoice);
 
-    const colourPhoto = validateSafeImageUrl(product.colorImages?.[selectedColor] || '');
-    const image = colourPhoto || validateSafeImageUrl(product.image) || FALLBACK_IMAGE;
+    const colourPhoto = sizedImage(product.colorImages?.[selectedColor] || '', 800);
+    const image = colourPhoto || sizedImage(product.image, 800) || FALLBACK_IMAGE;
     const tracked = product.stock !== null && product.stock !== undefined;
     const stock = tracked ? Number(product.stock) : null;
     const available = !tracked || stock > 0;
@@ -46,10 +46,8 @@ export default function ProductCard({
     const saving = wasPrice ? wasPrice - Number(product.price) : 0;
 
     const sizeFabricParts = [
-        product.sizeCount > 0 ? `${product.sizeCount} size${product.sizeCount === 1 ? '' : 's'}` : '',
-        product.fabricCount > 0
-            ? `${product.fabricCount} fabric${product.fabricCount === 1 ? '' : 's'}`
-            : '',
+        product.sizeCount > 1 ? `${product.sizeCount} sizes` : '',
+        product.fabricCount > 1 ? `${product.fabricCount} fabrics` : '',
     ].filter(Boolean);
     const finishParts =
         selectableFinishes.length > 1

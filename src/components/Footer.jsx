@@ -30,7 +30,7 @@ export default function Footer({
     const isAdmin = currentUser?.role === 'admin';
     const phone = siteSettings?.phone || '07830 141250';
     const email = siteSettings?.email || 'info@sjhomeinteriors.co.uk';
-    const address = siteSettings?.address || 'High Street, Maltby, Rotherham, S66 8JE';
+    const address = siteSettings?.address || '62 High Street, Maltby, Rotherham, S66 8JE';
     const openingHours =
         siteSettings?.openingHours || 'Mon–Sat: 10:00 AM – 5:00 PM | Sun: 11:00 AM – 4:00 PM';
     const facebookUrl = validateSafeHttpsUrl(siteSettings?.facebookUrl);
@@ -42,7 +42,7 @@ export default function Footer({
     const mapsHref =
         validateSafeHttpsUrl(siteSettings?.mapsUrl) ||
         `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-            `S&J Home Interiors, ${siteSettings?.address || 'High Street, Maltby, Rotherham, S66 8JE'}`
+            `S&J Home Interiors, ${siteSettings?.address || '62 High Street, Maltby, Rotherham, S66 8JE'}`
         )}`;
     // UK trading disclosures, shown once filled in under Admin > Settings > Contact.
     const companyLine = [
@@ -67,8 +67,7 @@ export default function Footer({
                     <div className="space-y-4">
                         <Logo variant="light" wrap />
                         <p className="text-sm text-stone-400 leading-relaxed">
-                            Curated luxury sofas, ottoman beds, sintered stone dining tables, and timeless home
-                            interiors from our High Street, Maltby showroom.
+                            Sofas, beds, dining and more at fair prices, from our Maltby showroom.
                         </p>
 
                         {(facebookUrl || whatsappHref) && (
@@ -251,8 +250,8 @@ export default function Footer({
                 />
 
                 <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-300/85 gap-2">
-                    <p>&copy; {new Date().getFullYear()} SJ Home Interiors. All rights reserved.</p>
-                    <p>High Street, Maltby • South Yorkshire, UK</p>
+                    <p>&copy; {new Date().getFullYear()} S&J Home Interiors. All rights reserved.</p>
+                    <p>62 High Street, Maltby • South Yorkshire, UK</p>
                 </div>
                 {companyLine && <p className="pt-2 text-[11px] text-stone-300/80 text-center sm:text-left">{companyLine}</p>}
             </div>

@@ -266,7 +266,7 @@ export default function ReviewsSection({
                     className="mt-0.5"
                 />
                 <span>
-                    I consent to SJ Home Interiors displaying my submitted name, town, review text, and uploaded photos publicly on this website in accordance with the Privacy Policy. *
+                    I consent to S&J Home Interiors displaying my submitted name, town, review text, and uploaded photos publicly on this website in accordance with the Privacy Policy. *
                 </span>
             </label>
 
@@ -419,7 +419,7 @@ export default function ReviewsSection({
                                 <div className="mt-4 p-3.5 rounded-2xl bg-cream border border-stone-200/90 text-xs">
                                     <div className="flex items-center gap-1.5 font-bold text-ink mb-1">
                                         <CornerDownRight className="w-3.5 h-3.5 text-bronze" aria-hidden="true" />
-                                        <span>Response from SJ Home Interiors</span>
+                                        <span>Response from S&J Home Interiors</span>
                                     </div>
                                     <p className="text-stone-600 text-[11px] leading-relaxed">
                                         {rev.adminResponse}

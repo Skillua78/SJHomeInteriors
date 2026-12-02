@@ -108,3 +108,6 @@ export function deliveryRuleText(settings) {
     if (!free) return flat ? `Delivery ${lowest}.` : `Delivery from ${lowest}, depending on distance.`;
     return flat ? `${free}, ${lowest} beyond.` : `${free}, then from ${lowest} depending on distance.`;
 }
+
+/** The shop's normal delivery time, used for new and imported products that do not state their own. */
+export const STANDARD_DELIVERY = '2–14 days';

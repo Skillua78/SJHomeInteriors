@@ -32,13 +32,13 @@ export function whatsAppLink(siteSettings, message = '') {
 
 /** Pre-filled message about a product and the options the customer has picked. */
 export function productEnquiryMessage(product, selections = {}, price) {
-    if (!product) return 'Hello SJ Home Interiors, I have a question about your furniture.';
+    if (!product) return 'Hello S&J Home Interiors, I have a question about your furniture.';
     const labels = { color: 'Colour', fabric: 'Fabric', size: 'Size', mattress: 'Mattress', lift: 'Lift' };
     const chosen = Object.entries(labels)
         .filter(([key]) => selections[key])
         .map(([key, label]) => `${label}: ${selections[key]}`);
     return [
-        `Hello SJ Home Interiors, I'm interested in the ${product.name}`,
+        `Hello S&J Home Interiors, I'm interested in the ${product.name}`,
         Number(price) > 0 ? `(${formatGBP(price)})` : '',
         chosen.length ? `- ${chosen.join(', ')}.` : '.',
         'Could you tell me more?',

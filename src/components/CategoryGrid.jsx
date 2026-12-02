@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
-import { validateSafeImageUrl } from '../utils/security';
+import { sizedImage, validateSafeImageUrl } from '../utils/security';
 
 const DEFAULT_CATEGORY_IMAGES = {
     Sofas: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80',
@@ -48,7 +48,7 @@ export default function CategoryGrid({ categories = [], customCategories = {}, o
                     const coverSrc =
                         validateSafeImageUrl(customCategories?.[cat.name]) ||
                         DEFAULT_CATEGORY_IMAGES[cat.name] ||
-                        validateSafeImageUrl(cat.image) ||
+                        sizedImage(cat.image, 800) ||
                         FALLBACK;
                     return (
                         <button

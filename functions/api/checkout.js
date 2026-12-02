@@ -12,7 +12,7 @@
 import { HttpError, json, readJson, cleanText, clientIp } from '../../server/http.js';
 import { getSession } from '../../server/auth.js';
 import { rateLimit } from '../../server/rateLimit.js';
-import { loadSettings, assemblyFeePence, paymentOptions } from '../../server/settings.js';
+import { loadSettings, assemblyFeePence, paymentOptions, bankDetails } from '../../server/settings.js';
 import { deliveryCharge } from '../../server/delivery.js';
 import { createCheckoutSession, retrieveCheckoutSession } from '../../server/stripe.js';
 import {
@@ -134,7 +134,14 @@ export async function onRequestPost({ request, env }) {
 
     if (!ONLINE_METHODS.includes(paymentMethod)) {
         const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
-        return json({ success: true, order: publicOrder(order) }, 201);
+        return json(
+            {
+                success: true,
+                order: publicOrder(order),
+                ...(paymentMethod === 'bacs' ? { bank: bankDetails(settings) } : {}),
+            },
+            201
+        );
     }
 
     let checkout;

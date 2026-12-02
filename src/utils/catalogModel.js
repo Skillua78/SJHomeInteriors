@@ -35,6 +35,9 @@ export function buildCartLine(product, selections = {}) {
     );
     if (!priced.ok) return priced;
 
+    const base = Number(product.price);
+    const was = Number(product.previousPrice);
+    const unitPrice = fromPence(priced.unitPence);
     return {
         ok: true,
         line: {
@@ -45,7 +48,9 @@ export function buildCartLine(product, selections = {}) {
             category: product.category || '',
             selections: priced.selections,
             label: priced.label,
-            unitPrice: fromPence(priced.unitPence),
+            unitPrice,
+            // The same options on top of the product's "Was" price, for display only.
+            wasPrice: was > base ? fromPence(toPence(was) + priced.unitPence - toPence(base)) : null,
             assemblyFee: Number(product.assemblyFee) || 0,
             qty: 1,
         },
@@ -99,13 +104,25 @@ export function cartTotals(cart, { delivery = 0, assembly = false } = {}) {
     };
 }
 
+/** How much the basket saves against the "was" prices, in pounds (0 when nothing is reduced). */
+export function cartSaving(cart) {
+    const pence = cart.reduce((sum, item) => {
+        const off = toPence(item.wasPrice || 0) - toPence(item.unitPrice);
+        return off > 0 ? sum + off * item.qty : sum;
+    }, 0);
+    return fromPence(pence);
+}
+
 /** Apply fresh server prices (from a PRICE_CHANGED response) to the basket. */
 export function applyQuote(cart, quoteLines) {
     return cart.map((item) => {
         const match = (quoteLines || []).find(
             (q) => q.id === item.id && JSON.stringify(q.selections) === JSON.stringify(item.selections)
         );
-        return match ? { ...item, unitPrice: match.unitPrice, assemblyFee: match.assemblyFee } : item;
+        if (!match) return item;
+        // The price moved, so the remembered "was" price may no longer be true.
+        const wasPrice = match.unitPrice === item.unitPrice ? item.wasPrice : null;
+        return { ...item, unitPrice: match.unitPrice, assemblyFee: match.assemblyFee, wasPrice };
     });
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { X, Scale, Loader2 } from 'lucide-react';
 import { fetchProductDetail } from '../hooks/useCatalog';
 import { useDialog, useTransitionState } from '../hooks/useDialog';
-import { validateSafeImageUrl } from '../utils/security';
+import { sizedImage } from '../utils/security';
 import { formatGBP } from '../../shared/pricing.js';
 import StarRating from './ui/StarRating';
 import { MAX_COMPARE } from '../utils/storefront';
@@ -102,7 +102,7 @@ export default function CompareDrawer({ items, onRemove, onClear, onView, messag
                             {items.map((p) => (
                                 <li key={p.id} className="relative">
                                     <img
-                                        src={validateSafeImageUrl(p.image) || undefined}
+                                        src={sizedImage(p.image, 400) || undefined}
                                         alt={p.name}
                                         className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-cover border-2 border-ink bg-stone-700"
                                     />
@@ -180,7 +180,7 @@ export default function CompareDrawer({ items, onRemove, onClear, onView, messag
                                             <th key={p.id} scope="col" className="p-3 align-top text-left font-normal">
                                                 <div className="relative">
                                                     <img
-                                                        src={validateSafeImageUrl(p.image) || undefined}
+                                                        src={sizedImage(p.image, 400) || undefined}
                                                         alt=""
                                                         className="w-full aspect-[4/3] object-cover rounded-xl bg-linen"
                                                     />

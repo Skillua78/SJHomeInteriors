@@ -68,7 +68,7 @@ export default function ReviewsPanel({ reviews, onToggleVerify, onRespond, onDel
                                 maxLength={500}
                                 value={draft}
                                 onChange={(e) => setDrafts({ ...drafts, [rev.id]: e.target.value })}
-                                placeholder="Write a public reply from SJ Home Interiors…"
+                                placeholder="Write a public reply from S&J Home Interiors…"
                                 aria-label={`Reply to ${rev.author}`}
                                 className={inputClass}
                             />

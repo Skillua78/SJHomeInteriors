@@ -5,6 +5,8 @@
  * Opening things pushes a history entry, so the phone's Back button closes the
  * product or returns to the previous page instead of leaving the site.
  */
+import { SITE_ORIGIN, productUrl } from '../../shared/site.js';
+
 export const HISTORY_VIEWS = ['basket', 'contact', 'auth'];
 
 /** Shareable link that opens a product straight away (also listed in /sitemap.xml). */
@@ -54,8 +56,17 @@ const VIEW_TITLES = {
     auth: 'Your Account | S&J Home Interiors',
 };
 
-/** Tab title for the product or page being viewed. */
+/** Keep the canonical link on the open product, and drop Product data that belongs to another one. */
+function updateHead(product) {
+    const url = product?.id ? productUrl(product.id) : `${SITE_ORIGIN}/`;
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+    const data = document.getElementById('product-data');
+    if (data && !data.textContent.includes(`"@id":${JSON.stringify(url)}`)) data.remove();
+}
+
+/** Tab title and canonical link for the product or page being viewed. */
 export function setProductTitle(product, view = 'home') {
+    updateHead(product);
     if (product?.name) {
         document.title = `${product.name} | S&J Home Interiors`;
     } else {

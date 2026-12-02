@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import QtyStepper from '../ui/QtyStepper';
-import { validateSafeImageUrl } from '../../utils/security';
+import { sizedImage } from '../../utils/security';
 import { formatGBP } from '../../../shared/pricing.js';
 import { MAX_QTY_PER_LINE } from '../../utils/catalogModel';
 
@@ -13,7 +13,7 @@ export default function BasketLines({ cart, onUpdateQty, onRemoveItem }) {
                     className="p-4 rounded-2xl bg-white border border-stone-200 flex gap-4"
                 >
                     <img
-                        src={validateSafeImageUrl(item.image) || undefined}
+                        src={sizedImage(item.image, 240) || undefined}
                         alt=""
                         className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover bg-stone-100 shrink-0"
                     />
@@ -28,6 +28,12 @@ export default function BasketLines({ cart, onUpdateQty, onRemoveItem }) {
                                 )}
                             </div>
                             <p className="text-base font-bold text-ink shrink-0 tabular-nums">
+                                {item.wasPrice > item.unitPrice && (
+                                    <span className="block text-right text-xs font-normal text-stone-500 line-through">
+                                        <span className="sr-only">Was </span>
+                                        {formatGBP(item.wasPrice * item.qty)}
+                                    </span>
+                                )}
                                 {formatGBP(item.unitPrice * item.qty)}
                             </p>
                         </div>

@@ -36,6 +36,18 @@ export function validateSafeImageUrl(url) {
     }
 }
 
+/**
+ * A safe image link at roughly the size it is shown. Photos on Shopify's image service can be
+ * asked for smaller; other links are returned unchanged.
+ */
+export function sizedImage(url, width) {
+    const safe = validateSafeImageUrl(url);
+    if (!safe.startsWith('https://cdn.shopify.com/')) return safe;
+    const parsed = new URL(safe);
+    parsed.searchParams.set('width', String(width));
+    return parsed.toString();
+}
+
 // Validate uploaded image files (MIME allowlist + size cap)
 export function validateImageFile(file, maxBytes = 2 * 1024 * 1024) {
     const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp'];

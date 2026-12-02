@@ -29,7 +29,6 @@ export default function CheckoutForm({
     submitting,
     onSubmit,
     onOpenLegal,
-    bankInstructions,
 }) {
     const chosen = PAYMENT_METHODS.find((m) => m.id === form.paymentMethod);
     const submitLabel = chosen?.online
@@ -198,7 +197,6 @@ export default function CheckoutForm({
                     methods={methods}
                     value={form.paymentMethod}
                     onChange={(id) => setField('paymentMethod', id)}
-                    bankInstructions={bankInstructions}
                 />
             </section>
 

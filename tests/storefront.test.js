@@ -42,10 +42,10 @@ describe('WhatsApp links', () => {
     it('describes the product and chosen options', () => {
         const msg = productEnquiryMessage({ name: 'Venice Sofa' }, { color: 'Grey', size: '3 Seater' }, 899);
         expect(msg).toBe(
-            "Hello SJ Home Interiors, I'm interested in the Venice Sofa (£899.00) - Colour: Grey, Size: 3 Seater. Could you tell me more?"
+            "Hello S&J Home Interiors, I'm interested in the Venice Sofa (£899.00) - Colour: Grey, Size: 3 Seater. Could you tell me more?"
         );
         expect(productEnquiryMessage({ name: 'Oslo Bed' }, {}, null)).toBe(
-            "Hello SJ Home Interiors, I'm interested in the Oslo Bed. Could you tell me more?"
+            "Hello S&J Home Interiors, I'm interested in the Oslo Bed. Could you tell me more?"
         );
         expect(productEnquiryMessage(null)).toMatch(/question about your furniture/);
     });

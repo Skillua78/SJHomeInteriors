@@ -4,6 +4,16 @@ import { api } from '../utils/api';
 // Only admins reach the two-step screen, so its QR code library loads on demand.
 const AdminTwoFactor = lazy(() => import('./AdminTwoFactor'));
 
+/** Google's sign-in script is only downloaded by people who open this page. */
+function loadGoogleScript() {
+    const src = 'https://accounts.google.com/gsi/client';
+    if (document.querySelector(`script[src="${src}"]`)) return;
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    document.head.appendChild(script);
+}
+
 export default function AuthPage({
     currentUser,
     onLogin,
@@ -32,6 +42,7 @@ export default function AuthPage({
     // Google Identity Services button. The Google script loads in the background, so wait for it.
     useEffect(() => {
         if (currentUser || challenge || !GOOGLE_CLIENT_ID) return undefined;
+        loadGoogleScript();
         let tries = 0;
         const render = () => {
             if (!window.google?.accounts?.id || !googleBtnRef.current) return false;
@@ -109,7 +120,7 @@ export default function AuthPage({
                     </div>
                     <div>
                         <span className="text-xs font-bold uppercase tracking-widest text-bronze-deep">
-                            {isAdmin ? 'Showroom Administration' : 'SJ Home Interiors Customer'}
+                            {isAdmin ? 'Showroom Administration' : 'S&J Home Interiors Customer'}
                         </span>
                         <h1 className="font-serif text-3xl font-semibold mt-1">
                             Welcome, {currentUser.name}

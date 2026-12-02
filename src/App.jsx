@@ -40,6 +40,8 @@ import {
 // The admin dashboard is only downloaded when an administrator opens it.
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 
+const MIN_MENU_PRODUCTS = 4;
+
 const SORT_OPTIONS = [
     { value: 'featured', label: 'Newest first' },
     { value: 'low', label: 'Price: low to high' },
@@ -161,14 +163,23 @@ export default function App() {
     const productPushed = useRef(false);
     const openProductId = useRef('');
 
+    // While a linked product loads, keep the title and canonical link the server sent for it.
+    const linkPending = useRef(Boolean(linkedProductId));
+
     useEffect(() => {
         if (!linkedProductId) return;
         let cancelled = false;
+        const settled = (product) => {
+            if (cancelled) return;
+            linkPending.current = false;
+            if (product) setModalData({ product });
+            else setProductTitle(null, viewFromUrl());
+        };
         // Put the shop page behind a shared product link, so Back lands on the shop.
         replaceUrl({ product: null });
         api.getProduct(linkedProductId)
-            .then((product) => !cancelled && product && setModalData({ product }))
-            .catch(() => {}); // unknown or hidden product: just show the shop
+            .then(settled)
+            .catch(() => settled(null)); // unknown or hidden product: just show the shop
         return () => {
             cancelled = true;
         };
@@ -179,7 +190,7 @@ export default function App() {
         const id = modalData?.product?.id || '';
         const urlId = productIdFromUrl();
         openProductId.current = id;
-        setProductTitle(modalData?.product || null, currentPage);
+        if (id || !linkPending.current) setProductTitle(modalData?.product || null, currentPage);
         if (id === urlId) return;
         if (id && !urlId) {
             pushUrl({ product: id });
@@ -196,7 +207,7 @@ export default function App() {
     }, [modalData]);
 
     useEffect(() => {
-        if (!modalData?.product) setProductTitle(null, currentPage);
+        if (!modalData?.product && !linkPending.current) setProductTitle(null, currentPage);
     }, [currentPage, modalData]);
 
     // The phone's Back / Forward buttons: follow the address bar.
@@ -303,6 +314,18 @@ export default function App() {
         return () => clearInterval(timer);
     }, [currentUser, refreshNotifications]);
 
+    // The bank details in Settings are only sent to admins, so fetch settings again after signing in.
+    useEffect(() => {
+        if (currentUser?.role !== 'admin') return undefined;
+        let active = true;
+        api.getSettings()
+            .then((data) => active && setSiteSettings({ ...DEFAULT_SETTINGS, ...data }))
+            .catch(() => {});
+        return () => {
+            active = false;
+        };
+    }, [currentUser]);
+
     // Admins also see unpublished reviews, so reload when the signed-in user changes.
     useEffect(() => {
         if (currentUser) loadReviews();
@@ -345,6 +368,12 @@ export default function App() {
         () => catalog.facets.categories.map((c) => c.name),
         [catalog.facets]
     );
+
+    // The top menu only has room for the main categories; small ones stay in the catalogue filters.
+    const menuCategories = useMemo(() => {
+        const main = catalog.facets.categories.filter((c) => c.count >= MIN_MENU_PRODUCTS).map((c) => c.name);
+        return main.length ? main : categoryNames;
+    }, [catalog.facets, categoryNames]);
 
     const categoryPills = useMemo(() => {
         const pills = [{ id: 'All', label: 'All' }];
@@ -470,7 +499,7 @@ export default function App() {
                 onOpenCart={() => setIsCartOpen(true)}
                 onOpenStockManager={openAdmin}
                 currentUser={currentUser}
-                availableCategories={categoryNames}
+                availableCategories={menuCategories}
                 notificationCount={notifications?.total || 0}
             />
 

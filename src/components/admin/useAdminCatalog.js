@@ -95,13 +95,13 @@ export function useAdminCatalog(onChanged) {
         [onChanged]
     );
 
-    /** Hide/show or star/unstar many products at once. Returns true when it worked. */
+    /** Hide/show, star/unstar or set the delivery time of many products at once. Returns true when it worked. */
     const bulkSet = useCallback(
         async (field, ids, value) => {
             try {
                 const { changed = [], skipped = [] } = await api.bulkSetProducts(field, ids, value);
                 const verb =
-                    field === 'hidden' ? (value ? 'hidden' : 'shown on the website') : value ? 'starred' : 'unstarred';
+                    field === 'delivery' ? (value ? `set to delivery in ${value}` : 'cleared of their delivery time') : field === 'hidden' ? (value ? 'hidden' : 'shown on the website') : value ? 'starred' : 'unstarred';
                 if (changed.length) {
                     pushUndo({
                         type: 'bulk',
@@ -130,8 +130,8 @@ export function useAdminCatalog(onChanged) {
     );
 
     const undoBulk = async (entry) => {
-        // Put each product back to its own previous value (at most two requests).
-        for (const previous of [true, false]) {
+        // Put each product back to its own previous value (one request per different value).
+        for (const previous of new Set(entry.changed.map((c) => c.previous))) {
             const ids = entry.changed.filter((c) => c.previous === previous).map((c) => c.id);
             // eslint-disable-next-line no-await-in-loop
             if (ids.length) await api.bulkSetProducts(entry.field, ids, previous);

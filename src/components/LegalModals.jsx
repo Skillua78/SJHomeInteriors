@@ -22,10 +22,10 @@ export default function LegalModals({ activeDoc, onClose }) {
         terms: {
             title: 'Terms & Conditions of Sale',
             body: [
-                `1. Seller Identity: This website is operated by ${SHOP_INFO.name}, located at ${SHOP_INFO.address} (Email: ${SHOP_INFO.email}, Tel: ${SHOP_INFO.phoneDisplay}).`,
-                '2. Contract Formation & Pricing: All prices are displayed in GBP (£) inclusive of applicable UK VAT unless stated otherwise. Submitting an online reservation or demo checkout does not form a binding contract until confirmed in writing by our showroom.',
+                `1. Seller Identity: This website is operated by ${SHOP_INFO.name}, located at ${SHOP_INFO.address} (Email: ${SHOP_INFO.email}, Tel: ${SHOP_INFO.phoneFormatted}).`,
+                '2. Contract Formation & Pricing: All prices are displayed in GBP (£) inclusive of applicable UK VAT unless stated otherwise. Your order is accepted when we confirm it by email or phone.',
                 '3. Product Measurements & Access: Customers are responsible for measuring doorways, hallways, stairs, and room dimensions prior to ordering.',
-                '4. UK Fire Safety Compliance: All upholstered domestic furniture supplied by SJ Home Interiors complies with the UK Furniture and Furnishings (Fire) (Safety) Regulations 1988 (as amended). Permanent fire safety labels attached to items must not be removed if you wish to exercise a return.',
+                '4. UK Fire Safety Compliance: All upholstered domestic furniture supplied by S&J Home Interiors complies with the UK Furniture and Furnishings (Fire) (Safety) Regulations 1988 (as amended). Permanent fire safety labels attached to items must not be removed if you wish to exercise a return.',
             ],
         },
         refunds: {

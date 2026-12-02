@@ -77,7 +77,7 @@ export default function Navbar({
                                 setMobileMenuOpen(false);
                                 onNavigate('home');
                             }}
-                            aria-label="SJ Home Interiors home"
+                            aria-label="S&J Home Interiors home"
                             className="cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-bronze rounded-lg min-w-0"
                         >
                             <Logo variant="dark" />

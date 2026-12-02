@@ -1,5 +1,5 @@
 import { X, Trash2, ArrowRight, ShoppingBag, Truck, RotateCcw } from 'lucide-react';
-import { validateSafeImageUrl } from '../utils/security';
+import { sizedImage } from '../utils/security';
 import { cartTotals, MAX_QTY_PER_LINE } from '../utils/catalogModel';
 import { formatGBP } from '../../shared/pricing.js';
 import { useDialog, useTransitionState } from '../hooks/useDialog';
@@ -81,7 +81,7 @@ export default function CartDrawer({
                                 className="flex gap-3 p-3 rounded-2xl bg-cream border border-stone-200/70"
                             >
                                 <img
-                                    src={validateSafeImageUrl(item.image) || undefined}
+                                    src={sizedImage(item.image, 240) || undefined}
                                     alt=""
                                     className="w-20 h-20 rounded-xl object-cover bg-stone-200 shrink-0"
                                 />

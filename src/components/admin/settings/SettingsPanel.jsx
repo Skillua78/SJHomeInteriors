@@ -108,9 +108,19 @@ function PaymentSettings({ form, set, stripeReady }) {
                     onChange={(v) => set({ allowBankTransfer: v })}
                 />
                 {form.allowBankTransfer && (
-                    <div>
+                    <div className="space-y-3">
+                        <p className="text-xs text-stone-600">
+                            Customers see these details, labelled, only after placing a bank transfer order. Their
+                            order number is shown as the payment reference.
+                        </p>
+                        <TextField id="st-bank-name" label="Account name" maxLength={100} autoComplete="off" value={form.bankAccountName} onChange={(v) => set({ bankAccountName: v })} />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <TextField id="st-bank-sort" label="Sort code" maxLength={12} autoComplete="off" placeholder="00-00-00" value={form.bankSortCode} onChange={(v) => set({ bankSortCode: v })} />
+                            <TextField id="st-bank-number" label="Account number" maxLength={12} autoComplete="off" value={form.bankAccountNumber} onChange={(v) => set({ bankAccountNumber: v })} />
+                        </div>
+                        <TextField id="st-bank-link" label="Payment link (optional)" maxLength={300} placeholder="https://…" value={form.bankPayLink} onChange={(v) => set({ bankPayLink: v })} hint="For example a Revolut link. Spaces are removed. Try it yourself after saving." />
                         <label htmlFor="st-bacs" className={labelClass}>
-                            Bank transfer instructions (shown to the customer)
+                            Extra note (optional)
                         </label>
                         <textarea
                             id="st-bacs"
@@ -337,7 +347,7 @@ function PromoSettings({ form, set }) {
                     step="1"
                     value={form.promoDiscountPercent ?? 0}
                     onChange={(v) => set({ promoDiscountPercent: v })}
-                    hint="Shown in the banner only; 0 hides it. Prices change through each product's “Was” price."
+                    hint="The banner never shows more than your biggest real saving, even if this is higher; 0 hides it. Prices change through each product's “Was” price."
                 />
             </div>
             <PromoExtras form={form} set={set} />

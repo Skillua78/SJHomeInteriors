@@ -13,7 +13,7 @@ export const DEFAULT_HOME_TEXT = {
 export const DEFAULT_SETTINGS = {
     phone: '07830 141250',
     email: 'info@sjhomeinteriors.co.uk',
-    address: 'High Street, Maltby, Rotherham, S66 8JE',
+    address: '62 High Street, Maltby, Rotherham, S66 8JE',
     openingHours: 'Mon–Sat: 10:00 AM – 5:00 PM | Sun: 11:00 AM – 4:00 PM',
     facebookUrl: '',
     whatsappNumber: '',
@@ -66,10 +66,21 @@ export function readCachedSettings() {
     }
 }
 
+const PRIVATE_KEYS = [
+    'bankAccountName',
+    'bankSortCode',
+    'bankAccountNumber',
+    'bankPayLink',
+    'bankTransferInstructions',
+];
+
 export function cacheSettings(settings) {
     try {
+        // Bank details (only ever sent to admins) are not kept in the browser.
+        const cacheable = { ...settings };
+        PRIVATE_KEYS.forEach((key) => delete cacheable[key]);
         // Uploaded-but-unsaved images are never in here; saved ones are short URLs.
-        localStorage.setItem(CACHE_KEY, JSON.stringify(settings));
+        localStorage.setItem(CACHE_KEY, JSON.stringify(cacheable));
     } catch {
         // Storage unavailable: the next visit just waits for the network instead.
     }

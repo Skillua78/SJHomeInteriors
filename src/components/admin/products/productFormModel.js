@@ -2,6 +2,7 @@
  * Product editor form <-> API payload conversion. Pure functions only
  * (see tests/productFormModel.test.js).
  */
+import { STANDARD_DELIVERY } from '../../../../shared/delivery.js';
 import { sanitizeText, validateSafeImageUrl } from '../../../utils/security';
 
 export const MAX_PHOTOS = 10;
@@ -20,7 +21,7 @@ export function emptyForm() {
         subcategory: '',
         stock: '',
         badge: '',
-        delivery: '',
+        delivery: STANDARD_DELIVERY,
         selectedColors: [],
         imageInput: '',
         images: [],

@@ -8,7 +8,7 @@ import { normaliseBands } from '../shared/delivery.js';
 export const DEFAULT_SITE_SETTINGS = {
     phone: '07830 141250',
     email: 'info@sjhomeinteriors.co.uk',
-    address: 'High Street, Maltby, Rotherham, S66 8JE',
+    address: '62 High Street, Maltby, Rotherham, S66 8JE',
     openingHours: 'Mon–Sat: 10:00 AM – 5:00 PM | Sun: 11:00 AM – 4:00 PM',
     facebookUrl: '',
     whatsappNumber: '',
@@ -61,6 +61,10 @@ export const DEFAULT_SITE_SETTINGS = {
     allowCashOnDelivery: true,
     allowShowroomPayment: true,
     allowBankTransfer: false,
+    bankAccountName: '',
+    bankSortCode: '',
+    bankAccountNumber: '',
+    bankPayLink: '',
     bankTransferInstructions: '',
     // Promotion banner (e.g. Black Friday). Hidden automatically once promoEndDate has passed.
     promoEnabled: false,
@@ -68,6 +72,58 @@ export const DEFAULT_SITE_SETTINGS = {
     promoEndDate: '',
     promoDiscountPercent: 0,
 };
+
+/** Only sent to administrators, and to a customer who has just placed a bank transfer order. */
+export const BANK_KEYS = [
+    'bankAccountName',
+    'bankSortCode',
+    'bankAccountNumber',
+    'bankPayLink',
+    'bankTransferInstructions',
+];
+
+/** Settings any visitor may see. */
+export function publicSettings(settings) {
+    const out = { ...settings };
+    for (const key of BANK_KEYS) delete out[key];
+    return out;
+}
+
+/** What a customer needs to pay by bank transfer. */
+export function bankDetails(settings) {
+    return {
+        accountName: settings.bankAccountName || '',
+        sortCode: settings.bankSortCode || '',
+        accountNumber: settings.bankAccountNumber || '',
+        payLink: settings.bankPayLink || '',
+        note: settings.bankTransferInstructions || '',
+    };
+}
+
+/**
+ * Clean the bank details an admin entered. A field missing from the request keeps its saved
+ * value, so a browser that never received the details cannot wipe them by saving settings.
+ */
+export function sanitizeBank(body, current) {
+    const pick = (key) => (body[key] === undefined ? current[key] : body[key]);
+    const sortDigits = cleanText(pick('bankSortCode'), 20).replace(/\D/g, '');
+    if (sortDigits && sortDigits.length !== 6) throw new HttpError(400, 'The bank sort code must have 6 digits.');
+    const accountNumber = cleanText(pick('bankAccountNumber'), 20).replace(/\D/g, '');
+    if (accountNumber && accountNumber.length !== 8) {
+        throw new HttpError(400, 'The bank account number must have 8 digits.');
+    }
+    // Links copied from an app can pick up spaces, which break them.
+    const rawLink = cleanText(pick('bankPayLink'), 300).replace(/\s+/g, '');
+    const payLink = httpsUrl(rawLink);
+    if (rawLink && !payLink) throw new HttpError(400, 'The bank payment link must start with https://');
+    return {
+        bankAccountName: cleanText(pick('bankAccountName'), 100),
+        bankSortCode: sortDigits.replace(/(\d\d)(\d\d)(\d\d)/, '$1-$2-$3'),
+        bankAccountNumber: accountNumber,
+        bankPayLink: payLink,
+        bankTransferInstructions: cleanText(pick('bankTransferInstructions'), 500),
+    };
+}
 
 const PRESET_KEYS = Object.keys(DEFAULT_SITE_SETTINGS.savedPresets);
 
@@ -251,7 +307,7 @@ export async function sanitizeSettings(env, body) {
         allowCashOnDelivery: bool(body.allowCashOnDelivery, true),
         allowShowroomPayment: bool(body.allowShowroomPayment, true),
         allowBankTransfer: bool(body.allowBankTransfer, false),
-        bankTransferInstructions: cleanText(body.bankTransferInstructions, 500),
+        ...sanitizeBank(body, await loadSettings(env)),
         promoEnabled: bool(body.promoEnabled, false),
         promoText: cleanText(body.promoText, 120) || DEFAULT_SITE_SETTINGS.promoText,
         promoEndDate: validDateTime(body.promoEndDate),

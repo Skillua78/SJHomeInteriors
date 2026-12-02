@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Search, Copy, Edit3, Trash2, Plus, Minus, EyeOff, Eye, Loader2, Package, Download, Star, Tag, X } from 'lucide-react';
 import { buildExportFile, buildInventoryCsv, downloadTextFile } from './importModel';
 import { api } from '../../../utils/api';
-import { validateSafeImageUrl } from '../../../utils/security';
+import { sizedImage } from '../../../utils/security';
 import { formatGBP } from '../../../../shared/pricing.js';
 import { inputClass } from '../adminUi';
+import { STANDARD_DELIVERY } from '../../../../shared/delivery.js';
 import RefText from '../RefText';
 
 const PAGE_SIZE = 30;
@@ -85,6 +86,7 @@ export default function InventoryList({
         });
 
     const [bulkBusy, setBulkBusy] = useState(false);
+    const [bulkDelivery, setBulkDelivery] = useState(STANDARD_DELIVERY);
 
     /** Tick every product that matches the current search and filters, not just the loaded page. */
     const selectAllMatching = async () => {
@@ -370,6 +372,27 @@ export default function InventoryList({
                             {label}
                         </button>
                     ))}
+                    <div className="flex items-center gap-1.5">
+                        <input
+                            type="text"
+                            value={bulkDelivery}
+                            maxLength={60}
+                            onChange={(e) => setBulkDelivery(e.target.value)}
+                            aria-label="Delivery time for the selected products"
+                            className="w-28 px-2.5 py-1.5 rounded-lg bg-white border border-stone-300 text-[11px]"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => bulkSet('delivery', bulkDelivery.trim())}
+                            disabled={Boolean(bulkBusy) || !bulkDelivery.trim()}
+                            className="px-3 py-1.5 rounded-lg bg-white border border-stone-300 hover:border-ink text-[11px] font-semibold text-ink flex items-center gap-1 disabled:opacity-60"
+                        >
+                            {String(bulkBusy).startsWith('delivery') && (
+                                <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                            )}
+                            Set delivery time
+                        </button>
+                    </div>
                 </div>
             )}
 
@@ -402,7 +425,7 @@ export default function InventoryList({
                                     className="w-4 h-4 shrink-0 accent-ink cursor-pointer"
                                 />
                                 <img
-                                    src={validateSafeImageUrl(p.image) || undefined}
+                                    src={sizedImage(p.image, 120) || undefined}
                                     alt=""
                                     loading="lazy"
                                     className={`w-12 h-12 rounded-xl object-cover bg-stone-100 shrink-0 ${p.isHidden ? 'opacity-50' : ''}`}

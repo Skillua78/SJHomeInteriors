@@ -8,7 +8,7 @@ const ICONS = {
     bacs: Building2,
 };
 
-export default function PaymentMethodPicker({ methods, value, onChange, bankInstructions }) {
+export default function PaymentMethodPicker({ methods, value, onChange }) {
     if (methods.length === 0) {
         return (
             <p className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
@@ -48,11 +48,6 @@ export default function PaymentMethodPicker({ methods, value, onChange, bankInst
                             <span className="block text-xs text-stone-600 mt-1 leading-relaxed">
                                 {method.blurb}
                             </span>
-                            {method.id === 'bacs' && selected && bankInstructions && (
-                                <span className="block text-xs text-stone-700 mt-2 whitespace-pre-line bg-white p-3 rounded-lg border border-stone-200">
-                                    {bankInstructions}
-                                </span>
-                            )}
                         </div>
                     </label>
                 );

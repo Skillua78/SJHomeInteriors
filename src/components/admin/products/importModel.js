@@ -2,6 +2,7 @@
  * AI / JSON product import: prompt text, parsing and clean-up. Pure functions
  * (see tests/import.test.js) - the modal only handles the screen.
  */
+import { STANDARD_DELIVERY } from '../../../../shared/delivery.js';
 import { sanitizeText, validateSafeImageUrl } from '../../../utils/security';
 import { isFinishLabel } from '../../../utils/colors';
 
@@ -29,7 +30,7 @@ export function buildAiPrompt({ categories = [], colours = [] } = {}) {
     const categoryList = categories.length ? categories.map((c) => `"${c}"`).join(', ') : '"Sofas", "Beds"';
     const colourList = colours.slice(0, 80).join(', ');
 
-    return `You are preparing product listings for SJ Home Interiors, an independent furniture showroom in Maltby, South Yorkshire. Turn the supplier notes below into a JSON object (or an array of objects if several products are listed).
+    return `You are preparing product listings for S&J Home Interiors, an independent furniture showroom in Maltby, South Yorkshire. Turn the supplier notes below into a JSON object (or an array of objects if several products are listed).
 
 Output
 1. Return ONLY valid JSON: no markdown fences, no commentary.
@@ -83,7 +84,7 @@ Categories and colours
 
 Other fields
 12. "images": up to 10 direct https links to the product's photos (the image files themselves, ending in .jpg, .jpeg, .png or .webp - not the web page). Take them from links in the notes, or, if you were given a product page link and can open it, from that page's product gallery, largest size first. Only use photos we are allowed to use (our own or our supplier's). Leave [] if there are none.
-13. Omit "stock", "badge" and "delivery" unless the notes state them.
+13. Omit "stock" and "badge" unless the notes state them. Omit "delivery" too unless the notes give a different lead time: the shop then uses its standard "2–14 days".
 14. If an object already has an "id" (from our own export), keep it exactly as it is - that is how we update the existing product instead of creating a copy.
 15. "adminRef" (only our staff see it): ALWAYS fill this in with where the product came from - the full https link of the page the details or photos came from, plus the supplier name and supplier product code / SKU if known, e.g. "Supplier: Acme Beds, code AB-1042, https://example.com/products/ab-1042". If an existing "adminRef" is present, keep it and add any new source to it.
 
@@ -291,7 +292,7 @@ export function normaliseImportedProduct(raw, known = {}, options = {}) {
             stock: Number.isInteger(stock) && stock >= 0 ? stock : null,
             isPopular: Boolean(raw.isPopular ?? raw.is_popular),
             isTrending: Boolean(raw.isTrending ?? raw.is_trending),
-            delivery: sanitizeText(String(raw.delivery ?? ''), 60),
+            delivery: sanitizeText(String(raw.delivery ?? STANDARD_DELIVERY), 60),
             colors: colours,
             images,
             features: (typeof raw.features === 'string' ? raw.features.split(',') : list(raw.features))
@@ -419,7 +420,7 @@ export function productToImportJson(product) {
 export function buildExportFile(products) {
     return JSON.stringify(
         {
-            note: 'SJ Home Interiors product export. Edit and import again via Admin > Products > AI / JSON Import. Keep each "id" to update that product; remove it to create a new one.',
+            note: 'S&J Home Interiors product export. Edit and import again via Admin > Products > AI / JSON Import. Keep each "id" to update that product; remove it to create a new one.',
             exportedAt: new Date().toISOString(),
             products: products.map(productToImportJson),
         },

@@ -1,8 +1,8 @@
 export const SHOP_INFO = {
-    name: 'SJ Home Interiors',
+    name: 'S&J Home Interiors',
     tagline: 'Quality Furniture at Affordable Showroom Prices',
-    address: 'High Street, Maltby, Rotherham, S66 8JE',
-    street: 'High Street',
+    address: '62 High Street, Maltby, Rotherham, S66 8JE',
+    street: '62 High Street',
     town: 'Maltby',
     city: 'Rotherham',
     county: 'South Yorkshire',

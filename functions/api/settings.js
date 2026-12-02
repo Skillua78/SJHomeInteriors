@@ -4,8 +4,8 @@
  *   PUT  admin   validated update
  */
 import { json, readJson } from '../../server/http.js';
-import { requireAdmin } from '../../server/auth.js';
-import { loadSettings, sanitizeSettings, paymentOptions } from '../../server/settings.js';
+import { isAdmin, requireAdmin } from '../../server/auth.js';
+import { loadSettings, sanitizeSettings, paymentOptions, publicSettings } from '../../server/settings.js';
 
 const MAX_SETTINGS_BODY = 12 * 1024 * 1024; // may include new slideshow uploads
 
@@ -20,8 +20,13 @@ function present(env, settings) {
     };
 }
 
-export async function onRequestGet({ env }) {
-    return json(present(env, await loadSettings(env)), 200, { 'Cache-Control': 'no-cache' });
+export async function onRequestGet({ request, env }) {
+    const settings = await loadSettings(env);
+    // Bank details are for administrators (and for customers once they have ordered).
+    const admin = await isAdmin(request, env);
+    return json(present(env, admin ? settings : publicSettings(settings)), 200, {
+        'Cache-Control': admin ? 'private, no-store' : 'no-cache',
+    });
 }
 
 export async function onRequestPut({ request, env }) {

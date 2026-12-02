@@ -34,6 +34,7 @@ export default function OrderSummary({
     deliveryInfo,
     assemblyAdded,
     itemCount,
+    saving = 0,
     paymentOptions,
     children,
 }) {
@@ -48,6 +49,15 @@ export default function OrderSummary({
                     <dt className="text-stone-600">Items ({itemCount})</dt>
                     <dd className="font-semibold tabular-nums">{formatGBP(totals.subtotal)}</dd>
                 </div>
+                {saving > 0 && (
+                    <div className="flex justify-between text-red-800">
+                        <dt>
+                            Was{' '}
+                            <span className="line-through tabular-nums">{formatGBP(totals.subtotal + saving)}</span>
+                        </dt>
+                        <dd className="font-semibold tabular-nums">You save {formatGBP(saving)}</dd>
+                    </div>
+                )}
                 <div>
                     <div className="flex justify-between">
                         <dt className="text-stone-600">{delivery.label}</dt>

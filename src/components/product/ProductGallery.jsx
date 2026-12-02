@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Move } from 'lucide-react';
+import { sizedImage } from '../../utils/security';
 
 const ZOOM_STEPS = [1, 1.75, 2.5];
 const NO_PAN = { x: 0, y: 0 };
@@ -139,7 +140,7 @@ export default function ProductGallery({ images, alt, badge, jumpTo }) {
                 }`}
             >
                 <img
-                    src={current}
+                    src={sizedImage(current, 1600)}
                     alt={`${alt} - photo ${index + 1} of ${images.length}`}
                     draggable={false}
                     style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
@@ -219,7 +220,7 @@ export default function ProductGallery({ images, alt, badge, jumpTo }) {
                                     : 'border-transparent opacity-70 hover:opacity-100'
                             }`}
                         >
-                            <img src={url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                            <img src={sizedImage(url, 200)} alt="" loading="lazy" className="w-full h-full object-cover" />
                         </button>
                     ))}
                 </div>
