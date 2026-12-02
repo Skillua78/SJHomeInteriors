@@ -49,7 +49,7 @@ export default function Logo({ variant = 'dark', className = '', wrap = false })
             {/* Brand Wordmark */}
             <div className="flex flex-col text-left min-w-0">
                 <span
-                    className={`font-logo text-[15px] min-[400px]:text-base sm:text-2xl font-bold tracking-tight leading-[1.1] sm:leading-none ${
+                    className={`font-logo text-[15px] min-[400px]:text-base sm:text-xl lg:text-2xl font-bold tracking-tight leading-[1.1] sm:leading-none ${
                         wrap ? '' : 'sm:whitespace-nowrap sm:truncate'
                     } ${primaryText}`}
                 >
@@ -57,7 +57,11 @@ export default function Logo({ variant = 'dark', className = '', wrap = false })
                     <span className={wrap ? '' : 'block sm:inline whitespace-nowrap'}>S&amp;J HOME</span>{' '}
                     <span className={wrap ? '' : 'block sm:inline whitespace-nowrap'}>INTERIORS</span>
                 </span>
-                <span className={`hidden sm:block text-[9px] uppercase tracking-[0.26em] text-bronze-deep font-semibold mt-1 ${wrap ? "" : "whitespace-nowrap"}`}>
+                <span
+                    className={`hidden sm:block text-[9px] uppercase tracking-[0.18em] lg:tracking-[0.22em] ${
+                        isLight ? 'text-gold/90' : 'text-bronze-deep'
+                    } font-semibold mt-1 whitespace-nowrap`}
+                >
                     Maltby Showroom &bull; Open 7 days
                 </span>
             </div>

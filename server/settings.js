@@ -18,13 +18,10 @@ export const DEFAULT_SITE_SETTINGS = {
     heroSubtitle:
         'Sofas, beds, mattresses, dining sets and wardrobes, all under one roof. We choose pieces that are well made and comfortable to live with, and keep the prices fair. Pop in and try them, or order online for local delivery.',
     heroImages: [
-        '/showroom/20261114_145410.jpg',
-        '/showroom/20261114_164355.jpg',
-        '/showroom/20261114_145511.jpg',
+        '/showroom/20261114_145358.jpg',
         '/showroom/20261114_145431.jpg',
         '/showroom/20261114_164343.jpg',
-        '/showroom/20261114_145509.jpg',
-        '/showroom/20261114_145415.jpg',
+        '/showroom/20261114_145511.jpg',
         '/showroom/20261114_145143.jpg',
     ],
     catalogSubtitle: 'Showroom & Online Collection',

@@ -38,8 +38,8 @@ export default function FeedbackBar({ renderReviewForm }) {
     };
 
     return (
-        <div className="bg-sand border-t border-stone-300/80 py-6 px-4">
-            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="bg-sand border-t border-stone-300/80 pt-6 pb-20 sm:py-6 px-4 sm:px-6 lg:px-8">
+            <div className="max-w-7xl mx-auto sm:pr-20 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                     <div className="p-2.5 rounded-full bg-white text-bronze-deep shadow-2xs">
                         <MessageSquare className="w-4 h-4" />
@@ -98,14 +98,14 @@ export default function FeedbackBar({ renderReviewForm }) {
                                     <X className="w-4 h-4" />
                                 </button>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 {['Easy to use', 'Great design', 'Need help finding an item', 'Report an issue'].map(
                                     (tag) => (
                                         <button
                                             key={tag}
                                             type="button"
                                             onClick={() => setExperienceRating(tag)}
-                                            className={`px-3 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${experienceRating === tag
+                                            className={`px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer ${experienceRating === tag
                                                     ? 'bg-ink text-white border-ink'
                                                     : 'bg-cream text-stone-600 border-stone-200'
                                                 }`}
@@ -121,7 +121,7 @@ export default function FeedbackBar({ renderReviewForm }) {
                                 value={feedbackText}
                                 onChange={(e) => setFeedbackText(e.target.value)}
                                 placeholder="Tell us what you think about our website or what furniture you'd like to see..."
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs"
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-base sm:text-sm"
                             />
                             {sendError && (
                                 <p role="alert" className="text-xs text-red-700">

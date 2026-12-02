@@ -47,9 +47,18 @@ export function replaceUrl(changes) {
     }
 }
 
-const BASE_TITLE = document.title;
+const DEFAULT_TITLE = 'S&J Home Interiors | Furniture Showroom in Maltby, Rotherham';
+const VIEW_TITLES = {
+    basket: 'Your Basket | S&J Home Interiors',
+    contact: 'Maltby Showroom & Customer Care | S&J Home Interiors',
+    auth: 'Your Account | S&J Home Interiors',
+};
 
-/** Tab title for the product being viewed. */
-export function setProductTitle(product) {
-    document.title = product?.name ? `${product.name} | S&J Home Interiors` : BASE_TITLE;
+/** Tab title for the product or page being viewed. */
+export function setProductTitle(product, view = 'home') {
+    if (product?.name) {
+        document.title = `${product.name} | S&J Home Interiors`;
+    } else {
+        document.title = VIEW_TITLES[view] || DEFAULT_TITLE;
+    }
 }

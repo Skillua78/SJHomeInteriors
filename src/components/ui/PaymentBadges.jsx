@@ -84,7 +84,7 @@ export default function PaymentBadges({ paymentOptions, tone = 'light', showSecu
             {showSecureNote && online && (
                 <p
                     className={`mt-2 text-[11px] flex items-center gap-1.5 ${
-                        tone === 'dark' ? 'text-stone-400' : 'text-stone-500'
+                        tone === 'dark' ? 'text-stone-300' : 'text-stone-500'
                     }`}
                 >
                     <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />

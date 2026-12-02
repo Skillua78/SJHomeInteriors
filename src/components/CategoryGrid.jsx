@@ -22,10 +22,11 @@ const LG_COLUMNS = {
 };
 
 /** Category tiles. `categories` comes from the catalogue facets: [{ name, count, image }]. */
-export default function CategoryGrid({ categories = [], onSelectCategory }) {
+export default function CategoryGrid({ categories = [], customCategories = {}, onSelectCategory }) {
     if (categories.length === 0) return null;
 
     const few = categories.length <= 4;
+    const oddMobile = categories.length > 1 && categories.length % 2 === 1;
 
     return (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-b border-stone-200/80">
@@ -43,42 +44,54 @@ export default function CategoryGrid({ categories = [], onSelectCategory }) {
                     LG_COLUMNS[categories.length] || 'lg:grid-cols-6'
                 } gap-3 sm:gap-4`}
             >
-                {categories.map((cat) => (
-                    <button
-                        key={cat.name}
-                        type="button"
-                        onClick={() => onSelectCategory(cat.name)}
-                        className={`group relative ${
-                            few ? 'aspect-[4/3]' : 'aspect-[4/5]'
-                        } rounded-2xl overflow-hidden bg-stone-900 text-left cursor-pointer shadow-xs hover:shadow-xl transition`}
-                    >
-                        <img
-                            src={
-                                validateSafeImageUrl(cat.image) ||
-                                DEFAULT_CATEGORY_IMAGES[cat.name] ||
-                                FALLBACK
-                            }
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            className="w-full h-full object-cover opacity-85 group-hover:scale-110 transition duration-500"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                        <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-end justify-between text-white">
-                            <div>
-                                <span className="block font-serif text-xl font-semibold leading-tight">
-                                    {cat.name}
-                                </span>
-                                <span className="text-xs text-stone-200 font-medium">
-                                    {cat.count} {cat.count === 1 ? 'item' : 'items'}
+                {categories.map((cat) => {
+                    const coverSrc =
+                        validateSafeImageUrl(customCategories?.[cat.name]) ||
+                        DEFAULT_CATEGORY_IMAGES[cat.name] ||
+                        validateSafeImageUrl(cat.image) ||
+                        FALLBACK;
+                    return (
+                        <button
+                            key={cat.name}
+                            type="button"
+                            onClick={() => onSelectCategory(cat.name)}
+                            className={`group relative ${
+                                few ? 'aspect-[4/3]' : 'aspect-[4/5]'
+                            } ${
+                                oddMobile
+                                    ? `last:col-span-2 sm:last:col-span-1 last:aspect-[2/1] ${
+                                          few ? 'sm:last:aspect-[4/3]' : 'sm:last:aspect-[4/5]'
+                                      }`
+                                    : ''
+                            } rounded-2xl overflow-hidden bg-stone-900 text-left cursor-pointer shadow-xs hover:shadow-xl transition`}
+                        >
+                            <img
+                                src={coverSrc}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                onError={(e) => {
+                                    if (e.currentTarget.src !== FALLBACK) e.currentTarget.src = FALLBACK;
+                                }}
+                                className="w-full h-full object-cover opacity-85 group-hover:scale-110 transition duration-500"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                            <div className="absolute bottom-3 left-3 right-3 sm:bottom-3.5 sm:left-3.5 sm:right-3.5 flex items-end justify-between gap-2 text-white">
+                                <div className="min-w-0">
+                                    <span className="block font-serif text-lg sm:text-xl font-semibold leading-tight truncate">
+                                        {cat.name}
+                                    </span>
+                                    <span className="text-xs text-stone-200 font-medium">
+                                        {cat.count} {cat.count === 1 ? 'item' : 'items'}
+                                    </span>
+                                </div>
+                                <span className="shrink-0 w-8 h-8 rounded-full bg-white/25 border border-white/25 text-white flex items-center justify-center group-hover:bg-bronze-strong group-hover:border-bronze-strong transition">
+                                    <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                                 </span>
                             </div>
-                            <span className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-xs flex items-center justify-center group-hover:bg-bronze-strong transition">
-                                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                            </span>
-                        </div>
-                    </button>
-                ))}
+                        </button>
+                    );
+                })}
             </div>
         </section>
     );

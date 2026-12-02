@@ -25,10 +25,12 @@ export default function FabricSwatchChart({ fabric, chosenColor, onChooseColor, 
 
             {chart && (
                 <>
-                    <div className="grid grid-cols-3">
+                    <div className="grid grid-cols-6">
                         {chart.swatches.map((sw) => {
                             const shade = `${fabric} - ${sw.name}`;
                             const selected = chosenColor === sw.name || chosenColor === shade;
+                            const spanClass =
+                                sw.span === 3 ? 'col-span-6' : sw.span === 1.5 ? 'col-span-3' : 'col-span-2';
                             return (
                                 <button
                                     key={sw.name}
@@ -41,9 +43,7 @@ export default function FabricSwatchChart({ fabric, chosenColor, onChooseColor, 
                                         backgroundImage: chart.textureStyle,
                                         backgroundSize: chart.textureSize,
                                     }}
-                                    className={`${
-                                        sw.span === 3 ? 'col-span-3' : 'col-span-1'
-                                    } h-14 flex items-center justify-center border border-black/10 cursor-pointer transition hover:brightness-110`}
+                                    className={`${spanClass} h-14 flex items-center justify-center border border-black/10 cursor-pointer transition hover:brightness-110`}
                                 >
                                     <span
                                         className={`text-xs font-bold px-2 py-0.5 rounded ${

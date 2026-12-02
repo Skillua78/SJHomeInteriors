@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Flame, Sparkles, Edit3, Images, Scale, Check } from 'lucide-react';
 import { validateSafeImageUrl } from '../utils/security';
-import { resolveColorHex } from '../utils/colors';
+import { resolveColorHex, splitColorsAndFinishes } from '../utils/colors';
 import { formatGBP } from '../../shared/pricing.js';
 import StarRating from './ui/StarRating';
 
@@ -25,8 +25,12 @@ export default function ProductCard({
     isCompared = false,
     onToggleCompare,
 }) {
-    const colors = product.colors?.length ? product.colors : [];
-    const [selectedColor, setSelectedColor] = useState(colors[0] || '');
+    const { colors, selectableFinishes, staticFinishes } = useMemo(
+        () => splitColorsAndFinishes(product.colors),
+        [product.colors]
+    );
+    const defaultChoice = colors[0] || selectableFinishes[0] || '';
+    const [selectedColor, setSelectedColor] = useState(defaultChoice);
 
     const colourPhoto = validateSafeImageUrl(product.colorImages?.[selectedColor] || '');
     const image = colourPhoto || validateSafeImageUrl(product.image) || FALLBACK_IMAGE;
@@ -41,14 +45,20 @@ export default function ProductCard({
             : null;
     const saving = wasPrice ? wasPrice - Number(product.price) : 0;
 
-    const optionSummary = [
+    const sizeFabricParts = [
         product.sizeCount > 0 ? `${product.sizeCount} size${product.sizeCount === 1 ? '' : 's'}` : '',
         product.fabricCount > 0
             ? `${product.fabricCount} fabric${product.fabricCount === 1 ? '' : 's'}`
             : '',
-    ]
-        .filter(Boolean)
-        .join(' · ');
+    ].filter(Boolean);
+    const finishParts =
+        selectableFinishes.length > 1
+            ? [`${selectableFinishes.length} finishes`]
+            : sizeFabricParts.length === 0 && staticFinishes.length > 0
+              ? staticFinishes.slice(0, 2)
+              : [];
+    const optionSummary = [...sizeFabricParts, ...finishParts].join(' · ');
+    const requiresModal = product.hasOptions || selectableFinishes.length > 1;
 
     // At most two image badges so the photo stays the hero.
     const badges = [];
@@ -76,7 +86,7 @@ export default function ProductCard({
             aria-label={product.name}
             className="group bg-white rounded-3xl overflow-hidden border border-stone-200/80 shadow-[0_1px_2px_rgba(28,27,24,0.04)] hover:shadow-[0_18px_40px_-20px_rgba(28,27,24,0.35)] hover:-translate-y-0.5 hover:border-stone-300 transition duration-300 ease-out flex flex-col h-full"
         >
-            <div className="relative aspect-[4/3] overflow-hidden bg-linen">
+            <div className="relative aspect-[5/4] overflow-hidden bg-[#FAF9F6]">
                 <button
                     type="button"
                     onClick={open}
@@ -89,17 +99,17 @@ export default function ProductCard({
                         alt={colourPhoto ? `${product.name} in ${selectedColor}` : product.name}
                         loading="lazy"
                         decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-700 ease-out"
+                        className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-700 ease-out"
                     />
                 </button>
 
                 {badges.length > 0 && (
-                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-[70%] pointer-events-none">
+                    <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1 max-w-[75%] pointer-events-none">
                         {badges.map(({ text, icon: Icon, className, style }) => (
                             <span
                                 key={text}
                                 style={style}
-                                className={`px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide flex items-center gap-1 shadow-sm ${className}`}
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide flex items-center gap-1 shadow-xs backdrop-blur-xs ${className}`}
                             >
                                 {Icon && <Icon className="w-3 h-3 text-bronze" aria-hidden="true" />}
                                 {text}
@@ -153,9 +163,9 @@ export default function ProductCard({
                 )}
 
                 {(colors.length > 0 || optionSummary) && (
-                    <div className="flex items-center gap-2 mt-2 -ml-2.5 min-h-11">
+                    <div className="flex items-center gap-2 mt-2 min-h-11">
                         {colors.length > 0 && (
-                            <div className="flex items-center" role="group" aria-label="Choose a colour">
+                            <div className="flex items-center -ml-2.5" role="group" aria-label="Choose a colour">
                                 {colors.slice(0, MAX_SWATCHES).map((color) => {
                                     const selected = selectedColor === color;
                                     return (
@@ -193,7 +203,13 @@ export default function ProductCard({
                             </div>
                         )}
                         {optionSummary && (
-                            <span className="text-xs font-medium text-stone-500 truncate pl-1">{optionSummary}</span>
+                            <span
+                                className={`text-xs font-medium text-stone-500 truncate ${
+                                    colors.length > 0 ? 'pl-1' : ''
+                                }`}
+                            >
+                                {optionSummary}
+                            </span>
                         )}
                     </div>
                 )}
@@ -201,7 +217,7 @@ export default function ProductCard({
                 {/* Everything below is pinned to the bottom so cards in a row line up. */}
                 <div className="mt-auto pt-4 border-t border-stone-100">
                     <div className="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
-                        {product.hasOptions && (
+                        {requiresModal && (
                             <span className="text-xs font-medium text-stone-500">From</span>
                         )}
                         <span className="text-[1.625rem] leading-none font-bold text-ink tabular-nums tracking-tight">
@@ -226,7 +242,7 @@ export default function ProductCard({
                     )}
 
                     <div className="flex gap-2 mt-4">
-                        {product.hasOptions ? (
+                        {requiresModal ? (
                             <button
                                 type="button"
                                 onClick={open}

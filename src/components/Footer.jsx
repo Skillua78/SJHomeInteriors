@@ -78,9 +78,9 @@ export default function Footer({
                                         href={facebookUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="px-3.5 py-2 rounded-full bg-blue-600/20 hover:bg-blue-600 text-blue-200 hover:text-white border border-blue-500/30 text-sm font-semibold inline-flex items-center gap-1.5 min-h-11 transition"
+                                        className="px-4 py-2 rounded-full bg-white/8 hover:bg-white/16 text-stone-200 hover:text-white border border-white/15 hover:border-gold/50 text-sm font-semibold inline-flex items-center gap-2 min-h-11 transition"
                                     >
-                                        <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" className="w-4 h-4 text-gold shrink-0" aria-hidden="true">
                                             <path d={siFacebook.path} fill="currentColor" />
                                         </svg>
                                         Facebook
@@ -91,9 +91,9 @@ export default function Footer({
                                         href={whatsappHref}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="px-3.5 py-2 rounded-full bg-emerald-600/20 hover:bg-emerald-600 text-emerald-200 hover:text-white border border-emerald-500/30 text-sm font-semibold inline-flex items-center gap-1.5 min-h-11 transition"
+                                        className="px-4 py-2 rounded-full bg-white/8 hover:bg-white/16 text-stone-200 hover:text-white border border-white/15 hover:border-gold/50 text-sm font-semibold inline-flex items-center gap-2 min-h-11 transition"
                                     >
-                                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" /> WhatsApp
+                                        <MessageCircle className="w-4 h-4 text-gold shrink-0" aria-hidden="true" /> WhatsApp
                                     </a>
                                 )}
                             </div>
@@ -250,11 +250,11 @@ export default function Footer({
                     className="pt-6"
                 />
 
-                <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-2">
+                <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-300/85 gap-2">
                     <p>&copy; {new Date().getFullYear()} SJ Home Interiors. All rights reserved.</p>
                     <p>High Street, Maltby • South Yorkshire, UK</p>
                 </div>
-                {companyLine && <p className="pt-2 text-[11px] text-stone-400 text-center sm:text-left">{companyLine}</p>}
+                {companyLine && <p className="pt-2 text-[11px] text-stone-300/80 text-center sm:text-left">{companyLine}</p>}
             </div>
         </footer>
     );

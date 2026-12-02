@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { X, Check, Package, Edit3, Loader2, ShieldCheck, RotateCcw, MessageCircle } from 'lucide-react';
 import { validateSafeImageUrl } from '../../utils/security';
-import { resolveColorHex } from '../../utils/colors';
+import { resolveColorHex, splitColorsAndFinishes } from '../../utils/colors';
 import { optionsFromVariations } from '../../utils/catalogModel';
 import { fetchProductDetail } from '../../hooks/useCatalog';
 import { priceSelection, toPence, fromPence, formatGBP } from '../../../shared/pricing.js';
@@ -62,7 +62,10 @@ export default function ProductModal({
         setLoadError('');
         setAddError('');
         setExpanded(false);
-        setSelections({ color: data.initialColor || summary.colors?.[0] || '' });
+        const summarySplit = splitColorsAndFinishes(summary.colors);
+        setSelections({
+            color: data.initialColor || summarySplit.colors[0] || summarySplit.selectableFinishes[0] || '',
+        });
 
         fetchProductDetail(summary.id)
             .then((full) => {
@@ -73,11 +76,13 @@ export default function ProductModal({
                 }
                 const v = full.variations || {};
                 setDetail(full);
-                const startColour = data.initialColor || full.colors?.[0] || '';
+                const fullSplit = splitColorsAndFinishes(full.colors);
+                const startColour =
+                    data.initialColor || fullSplit.colors[0] || fullSplit.selectableFinishes[0] || '';
                 const tagged = (v.photoColors || []).findIndex((c) => c && c === startColour);
                 setGalleryJump(tagged > 0 ? { index: tagged, key: `start-${full.id}-${startColour}` } : null);
                 setSelections({
-                    color: data.initialColor || full.colors?.[0] || '',
+                    color: startColour,
                     fabric: v.fabrics?.[0] || '',
                     size: v.sizes?.[0] || '',
                     mattress: v.mattresses?.[0] || '',
@@ -307,36 +312,77 @@ export default function ProductModal({
                             </p>
                         )}
 
-                        {product.colors?.length > 0 && (
-                            <fieldset>
-                                <legend className="text-sm font-semibold text-stone-700 mb-2">
-                                    Colour: <span className="text-bronze-deep">{selections.color}</span>
-                                </legend>
-                                <div className="flex flex-wrap gap-2">
-                                    {product.colors.map((color) => (
-                                        <button
-                                            key={color}
-                                            type="button"
-                                            aria-pressed={selections.color === color}
-                                            onClick={() => chooseColour(color)}
-                                            className={`min-h-11 pl-2.5 pr-4 rounded-full text-sm border flex items-center gap-2 transition ${
-                                                selections.color === color
-                                                    ? 'border-ink bg-ink text-white font-semibold'
-                                                    : 'border-stone-300 bg-white text-stone-700 hover:border-bronze'
-                                            }`}
-                                        >
-                                            <span
-                                                className="w-5 h-5 rounded-full border border-stone-300"
-                                                style={{
-                                                    backgroundColor: resolveColorHex(color, siteSettings?.customColors),
-                                                }}
-                                            />
-                                            {color}
-                                        </button>
-                                    ))}
-                                </div>
-                            </fieldset>
-                        )}
+                        {(() => {
+                            const { colors: selectableColors, selectableFinishes, staticFinishes } =
+                                splitColorsAndFinishes(product.colors);
+                            const choiceItems =
+                                selectableColors.length > 0 ? selectableColors : selectableFinishes;
+                            const choiceLabel = selectableColors.length > 0 ? 'Colour' : 'Finish';
+
+                            return (
+                                <>
+                                    {choiceItems.length > 0 && (
+                                        <fieldset>
+                                            <legend className="text-sm font-semibold text-stone-700 mb-2">
+                                                {choiceLabel}:{' '}
+                                                <span className="text-bronze-deep">{selections.color}</span>
+                                            </legend>
+                                            <div className="flex flex-wrap gap-2">
+                                                {choiceItems.map((color) => (
+                                                    <button
+                                                        key={color}
+                                                        type="button"
+                                                        aria-pressed={selections.color === color}
+                                                        onClick={() => chooseColour(color)}
+                                                        className={`min-h-11 pl-2.5 pr-4 rounded-full text-sm border flex items-center gap-2 transition ${
+                                                            selections.color === color
+                                                                ? 'border-ink bg-ink text-white font-semibold'
+                                                                : 'border-stone-300 bg-white text-stone-700 hover:border-bronze'
+                                                        }`}
+                                                    >
+                                                        {selectableColors.length > 0 && (
+                                                            <span
+                                                                className="w-5 h-5 rounded-full border border-stone-300"
+                                                                style={{
+                                                                    backgroundColor: resolveColorHex(
+                                                                        color,
+                                                                        siteSettings?.customColors
+                                                                    ),
+                                                                }}
+                                                            />
+                                                        )}
+                                                        {color}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </fieldset>
+                                    )}
+
+                                    {staticFinishes.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                                            <span className="font-semibold text-stone-600">
+                                                {staticFinishes.length === 1 ? 'Finish:' : 'Finishes:'}
+                                            </span>
+                                            {staticFinishes.map((fin) => (
+                                                <span
+                                                    key={fin}
+                                                    className="px-3 py-1 rounded-full bg-cream border border-stone-200 text-stone-700 font-medium"
+                                                >
+                                                    {fin}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {choiceItems.length === 0 && selections.color && (
+                                        <p className="text-sm font-semibold text-stone-700">
+                                            Selected shade:{' '}
+                                            <span className="text-bronze-deep">{selections.color}</span>
+                                        </p>
+                                    )}
+                                </>
+                            );
+                        })()}
 
                         {waitingForOptions && (
                             <p className="text-sm text-stone-500 flex items-center gap-2" role="status">
@@ -485,7 +531,7 @@ export default function ProductModal({
                     <div className="min-w-0">
                         <p className="text-xl font-bold text-ink leading-tight tabular-nums">{formatGBP(unitPrice)}</p>
                         <p className="text-xs text-stone-500 truncate">
-                            Free local delivery · assembly optional
+                            Free local delivery<span className="hidden sm:inline"> · assembly optional</span>
                         </p>
                     </div>
                     <div className="flex-1 shrink-0 flex flex-col items-end">

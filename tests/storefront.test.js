@@ -9,6 +9,7 @@ import {
     MAX_COMPARE,
 } from '../src/utils/storefront.js';
 import { paymentSummary, trustItems } from '../src/components/TrustBar.jsx';
+import { splitColorsAndFinishes } from '../src/utils/colors.js';
 
 describe('WhatsApp links', () => {
     it('turns UK numbers into international digits', () => {
@@ -114,5 +115,34 @@ describe('trust bar', () => {
         expect(trustItems({ freeDeliveryMiles: 15 })[1].sub).toBe('Free within 15 miles of Maltby');
         expect(trustItems({ freeDeliveryMiles: 0 })[1].sub).toBe('Delivered by our own team');
         expect(trustItems({}).map((i) => i.title)).toHaveLength(4);
+    });
+});
+
+describe('colour and finish splitting', () => {
+    it('separates hardware and surface finishes from selectable colours', () => {
+        expect(splitColorsAndFinishes(['Cream', 'Grey', 'Chrome Legs', 'High Gloss'])).toEqual({
+            colors: ['Cream', 'Grey'],
+            finishes: ['Chrome Legs', 'High Gloss'],
+            selectableFinishes: [],
+            staticFinishes: ['Chrome Legs', 'High Gloss'],
+        });
+    });
+
+    it('treats a single hardware tag as a static finish spec rather than a colour choice', () => {
+        expect(splitColorsAndFinishes(['Chrome Accents'])).toEqual({
+            colors: [],
+            finishes: ['Chrome Accents'],
+            selectableFinishes: [],
+            staticFinishes: ['Chrome Accents'],
+        });
+    });
+
+    it('keeps multiple surface finishes selectable under Finish when no colours exist', () => {
+        expect(splitColorsAndFinishes(['High Gloss', 'Matt', 'Chrome Feet'])).toEqual({
+            colors: [],
+            finishes: ['High Gloss', 'Matt', 'Chrome Feet'],
+            selectableFinishes: ['High Gloss', 'Matt'],
+            staticFinishes: ['Chrome Feet'],
+        });
     });
 });

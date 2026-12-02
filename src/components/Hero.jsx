@@ -91,14 +91,15 @@ export default function Hero({ onNavigate, siteSettings, ready = true, onAdminEd
                             decoding="async"
                             fetchPriority={idx === 0 ? 'high' : 'low'}
                             onError={() => setBroken((prev) => new Set([...prev, imgUrl]))}
-                            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out ${
+                            className={`absolute inset-0 w-full h-full object-cover object-[center_68%] brightness-[0.95] contrast-[1.03] transition-opacity duration-1000 ease-in-out ${
                                 isActive ? `opacity-100 ${panClass}` : 'opacity-0'
                             }`}
                         />
                     );
                 })}
-                {/* Phones: a soft fade into the text below. Tablets: dark from the bottom. Desktop: dark from the left. */}
-                <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/0 to-ink/0 sm:via-ink/80 sm:to-ink/5 lg:bg-gradient-to-r lg:from-ink/95 lg:via-ink/65 lg:to-ink/0" />
+                {/* Phones: a soft fade into the text below. Tablets: dark from the bottom. Desktop: dark from the left + subtle top vignette. */}
+                <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/0 to-ink/20 sm:via-ink/80 sm:to-ink/25 lg:bg-gradient-to-r lg:from-ink lg:via-ink/75 lg:to-ink/10" />
+                <div className="hidden sm:block absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-ink/55 to-transparent" />
             </div>
 
             <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-1 pb-10 sm:pt-40 lg:py-24 flex items-end lg:items-center">

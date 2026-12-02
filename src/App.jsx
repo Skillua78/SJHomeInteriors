@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Check, ChevronDown, Loader2 } from 'lucide-react';
 import { api, isApiUnavailable } from './utils/api';
 import { useCatalog } from './hooks/useCatalog';
 import { useCart } from './hooks/useCart';
@@ -39,6 +39,96 @@ import {
 
 // The admin dashboard is only downloaded when an administrator opens it.
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
+
+const SORT_OPTIONS = [
+    { value: 'featured', label: 'Newest first' },
+    { value: 'low', label: 'Price: low to high' },
+    { value: 'high', label: 'Price: high to low' },
+];
+
+const VISIBILITY_OPTIONS = [
+    { value: 'visible', label: 'On website only' },
+    { value: 'all', label: 'On website + hidden' },
+    { value: 'hidden', label: 'Hidden only' },
+];
+
+function PillDropdown({ id, label, value, options, onChange, tone = 'default', title }) {
+    const [open, setOpen] = useState(false);
+    const wrapRef = useRef(null);
+    const active = options.find((o) => o.value === value) || options[0];
+
+    useEffect(() => {
+        if (!open) return undefined;
+        const onPointerDown = (e) => {
+            if (!wrapRef.current?.contains(e.target)) setOpen(false);
+        };
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setOpen(false);
+        };
+        document.addEventListener('pointerdown', onPointerDown);
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.removeEventListener('pointerdown', onPointerDown);
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, [open]);
+
+    const buttonTone =
+        tone === 'amber'
+            ? 'bg-amber-50 border-amber-300 text-amber-950 hover:border-amber-600'
+            : 'bg-white border-stone-300 text-ink hover:border-ink';
+
+    return (
+        <div ref={wrapRef} className="relative">
+            <button
+                id={id}
+                type="button"
+                title={title}
+                aria-label={`${label}: ${active.label}`}
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                onClick={() => setOpen((v) => !v)}
+                className={`press h-11 pl-4 pr-3.5 rounded-full text-sm font-semibold border inline-flex items-center gap-2 transition ${buttonTone}`}
+            >
+                <span>{active.label}</span>
+                <ChevronDown
+                    className={`w-4 h-4 opacity-70 transition-transform ${open ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                />
+            </button>
+            {open && (
+                <ul
+                    role="listbox"
+                    aria-label={label}
+                    className="absolute right-0 mt-1.5 min-w-48 p-1.5 rounded-2xl bg-white border border-stone-200 shadow-xl z-30"
+                >
+                    {options.map((opt) => {
+                        const selected = opt.value === value;
+                        return (
+                            <li key={opt.value} role="option" aria-selected={selected}>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        onChange(opt.value);
+                                        setOpen(false);
+                                    }}
+                                    className={`w-full px-3 py-2.5 rounded-xl text-left text-sm flex items-center justify-between gap-3 transition ${
+                                        selected
+                                            ? 'bg-cream font-semibold text-ink'
+                                            : 'text-stone-700 hover:bg-stone-100'
+                                    }`}
+                                >
+                                    <span>{opt.label}</span>
+                                    {selected && <Check className="w-4 h-4 text-bronze shrink-0" aria-hidden="true" />}
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </div>
+    );
+}
 
 /** Read (and then remove) the query string Stripe Checkout sends the customer back with. */
 function readCheckoutReturn() {
@@ -89,7 +179,7 @@ export default function App() {
         const id = modalData?.product?.id || '';
         const urlId = productIdFromUrl();
         openProductId.current = id;
-        setProductTitle(modalData?.product || null);
+        setProductTitle(modalData?.product || null, currentPage);
         if (id === urlId) return;
         if (id && !urlId) {
             pushUrl({ product: id });
@@ -102,7 +192,12 @@ export default function App() {
         } else {
             replaceUrl({ product: null });
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [modalData]);
+
+    useEffect(() => {
+        if (!modalData?.product) setProductTitle(null, currentPage);
+    }, [currentPage, modalData]);
 
     // The phone's Back / Forward buttons: follow the address bar.
     useEffect(() => {
@@ -342,7 +437,7 @@ export default function App() {
     }, [clearCart, refreshCatalog]);
 
     return (
-        <div className="min-h-screen flex flex-col">
+        <div className="min-h-screen flex flex-col overflow-x-clip">
             <a
                 href="#main"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-full focus:bg-white focus:text-ink focus:shadow-lg"
@@ -399,6 +494,7 @@ export default function App() {
                         )}
                         <CategoryGrid
                             categories={catalog.facets.categories}
+                            customCategories={siteSettings.customCategories}
                             onSelectCategory={(cat) => {
                                 handleSelectCategory(cat);
                                 scrollToCatalog();
@@ -426,79 +522,70 @@ export default function App() {
 
                                 <div className="flex flex-wrap items-center gap-3">
                                     {isAdmin && (
-                                        <>
-                                            <label htmlFor="admin-visibility" className="sr-only">
-                                                Admin: which products to show
-                                            </label>
-                                            <select
-                                                id="admin-visibility"
-                                                value={adminVisibility}
-                                                onChange={(e) => setAdminVisibility(e.target.value)}
-                                                title="Admin only: include products hidden from customers"
-                                                className="min-h-11 pl-4 pr-9 rounded-full text-sm font-semibold bg-amber-50 border border-amber-300 text-amber-950 hover:border-amber-600 transition"
-                                            >
-                                                <option value="visible">On website only</option>
-                                                <option value="all">On website + hidden</option>
-                                                <option value="hidden">Hidden only</option>
-                                            </select>
-                                        </>
+                                        <PillDropdown
+                                            id="admin-visibility"
+                                            label="Admin visibility"
+                                            value={adminVisibility}
+                                            options={VISIBILITY_OPTIONS}
+                                            onChange={setAdminVisibility}
+                                            tone="amber"
+                                            title="Admin only: include products hidden from customers"
+                                        />
                                     )}
                                     {!catalog.loading && (
                                         <span className="text-sm text-stone-500 whitespace-nowrap" role="status">
                                             {catalog.total} {catalog.total === 1 ? 'item' : 'items'}
                                         </span>
                                     )}
-                                    <label htmlFor="sort-select" className="sr-only">
-                                        Sort products
-                                    </label>
-                                    <select
+                                    <PillDropdown
                                         id="sort-select"
+                                        label="Sort products"
                                         value={sortBy}
-                                        onChange={(e) => setSortBy(e.target.value)}
-                                        className="min-h-11 pl-4 pr-9 rounded-full text-sm font-semibold bg-white border border-stone-300 text-ink hover:border-ink transition focus:border-bronze"
-                                    >
-                                        <option value="featured">Newest first</option>
-                                        <option value="low">Price: low to high</option>
-                                        <option value="high">Price: high to low</option>
-                                    </select>
+                                        options={SORT_OPTIONS}
+                                        onChange={setSortBy}
+                                    />
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2 mt-5 -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar pb-2 sm:flex-wrap sm:overflow-visible">
-                                {categoryPills.map((pill) => (
-                                    <button
-                                        key={pill.id}
-                                        type="button"
-                                        aria-pressed={activeCategory === pill.id}
-                                        onClick={() => handleSelectCategory(pill.id)}
-                                        className={`press min-h-11 px-5 rounded-full text-sm font-semibold shrink-0 ${
-                                            activeCategory === pill.id
-                                                ? 'bg-ink text-white'
-                                                : 'bg-white border border-stone-300 text-stone-700 hover:border-bronze'
-                                        }`}
-                                    >
-                                        {pill.label}
-                                    </button>
-                                ))}
+                            <div className="relative mt-5 -mx-4 sm:mx-0 after:pointer-events-none after:content-[''] after:absolute after:inset-y-0 after:right-0 after:w-10 after:bg-gradient-to-l after:from-cream after:to-transparent sm:after:hidden">
+                                <div className="flex items-center gap-2 px-4 pr-10 sm:px-0 overflow-x-auto no-scrollbar pb-2 sm:flex-wrap sm:overflow-visible">
+                                    {categoryPills.map((pill) => (
+                                        <button
+                                            key={pill.id}
+                                            type="button"
+                                            aria-pressed={activeCategory === pill.id}
+                                            onClick={() => handleSelectCategory(pill.id)}
+                                            className={`press min-h-11 px-5 rounded-full text-sm font-semibold shrink-0 ${
+                                                activeCategory === pill.id
+                                                    ? 'bg-ink text-white'
+                                                    : 'bg-white border border-stone-300 text-stone-700 hover:border-bronze'
+                                            }`}
+                                        >
+                                            {pill.label}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
 
                             {subcategories.length > 0 && (
-                                <div className="flex items-center gap-2 mt-2 -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap">
-                                    {[{ name: 'All' }, ...subcategories].map((sub) => (
-                                        <button
-                                            key={sub.name}
-                                            type="button"
-                                            aria-pressed={activeSubcategory === sub.name}
-                                            onClick={() => setActiveSubcategory(sub.name)}
-                                            className={`press min-h-11 px-4 rounded-full text-sm font-semibold shrink-0 ${
-                                                activeSubcategory === sub.name
-                                                    ? 'bg-bronze-strong text-white'
-                                                    : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                                            }`}
-                                        >
-                                            {sub.name === 'All' ? `All ${activeCategory}` : sub.name}
-                                        </button>
-                                    ))}
+                                <div className="relative mt-2 -mx-4 sm:mx-0 after:pointer-events-none after:content-[''] after:absolute after:inset-y-0 after:right-0 after:w-10 after:bg-gradient-to-l after:from-cream after:to-transparent sm:after:hidden">
+                                    <div className="flex items-center gap-2 px-4 pr-10 sm:px-0 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible">
+                                        {[{ name: 'All' }, ...subcategories].map((sub) => (
+                                            <button
+                                                key={sub.name}
+                                                type="button"
+                                                aria-pressed={activeSubcategory === sub.name}
+                                                onClick={() => setActiveSubcategory(sub.name)}
+                                                className={`press min-h-11 px-4 rounded-full text-sm font-semibold shrink-0 ${
+                                                    activeSubcategory === sub.name
+                                                        ? 'bg-bronze-strong text-white'
+                                                        : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                                                }`}
+                                            >
+                                                {sub.name === 'All' ? `All ${activeCategory}` : sub.name}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
                             )}
 
