@@ -3,16 +3,25 @@
  *   GET                   -> current session ({ user } or { user: null })
  *   POST ?action=register -> create a customer account
  *   POST ?action=login    -> customer or administrator sign-in
- *   POST ?action=google   -> Google Identity sign-in (customers only)
+ *   POST ?action=google   -> Google Identity sign-in (customers, and approved admins)
+ *   POST ?action=verify-2fa -> admin second step: 6-digit authenticator code
  *   POST ?action=logout   -> clear the session cookie
+ *
+ * Admin sign-in is two steps: Google (or the admin password, unless
+ * ADMIN_PASSWORD_LOGIN=off) and then a code from an authenticator app. The first
+ * admin sign-in shows a QR code to set the app up.
  *
  * Sessions live in an HttpOnly cookie; no secret or token is ever returned
  * to page JavaScript.
  */
 import { HttpError, json, readJson, cleanText, clientIp, randomId } from '../../server/http.js';
 import { rateLimit } from '../../server/rateLimit.js';
+import { generateSecret, verifyCode, otpauthUrl } from '../../server/totp.js';
 import {
     adminEmail,
+    isAdminEmail,
+    createPending2faCookie,
+    getPending2fa,
     createSessionCookie,
     clearSessionCookie,
     getSession,
@@ -35,6 +44,60 @@ async function respondWithSession(env, user, status = 200) {
     });
 }
 
+/**
+ * First step passed for an admin email: ask for the authenticator code, or, the very
+ * first time, hand over a new secret to scan (it is only stored once a code proves it works).
+ */
+async function startAdminSecondStep(env, email, name) {
+    const existing = await env.DB.prepare('SELECT 1 FROM admin_2fa WHERE email = ?').bind(email).first();
+    if (existing) {
+        return json({ success: true, twoFactor: 'code', email }, 200, {
+            'Set-Cookie': await createPending2faCookie(env, { email, name }),
+        });
+    }
+    const secret = generateSecret();
+    return json({ success: true, twoFactor: 'setup', email, secret, otpauthUrl: otpauthUrl(secret, email) }, 200, {
+        'Set-Cookie': await createPending2faCookie(env, { email, name, setupSecret: secret }),
+    });
+}
+
+async function verifySecondStep(request, env, body) {
+    const pending = await getPending2fa(request, env);
+    if (!pending) throw new HttpError(401, 'Your sign-in timed out. Please sign in again.');
+    await rateLimit(env, `2fa:${pending.email}`, 6, 600);
+
+    const code = cleanText(body.code, 12);
+    if (pending.setupSecret) {
+        const step = await verifyCode(pending.setupSecret, code);
+        if (step === null) throw new HttpError(401, 'That code is not right. Check the app and try the newest code.');
+        // Only the first device to be confirmed is kept; a second admin tab cannot overwrite it.
+        const saved = await env.DB.prepare(
+            'INSERT INTO admin_2fa (email, secret, last_step) VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING'
+        )
+            .bind(pending.email, pending.setupSecret, step)
+            .run();
+        if (!saved.meta?.changes) throw new HttpError(409, 'Two-step sign-in is already set up. Please sign in again.');
+    } else {
+        const row = await env.DB.prepare('SELECT secret, last_step FROM admin_2fa WHERE email = ?')
+            .bind(pending.email)
+            .first();
+        if (!row) throw new HttpError(401, 'Please sign in again.');
+        const step = await verifyCode(row.secret, code, { lastStep: Number(row.last_step) || 0 });
+        if (step === null) throw new HttpError(401, 'That code is not right. Check the app and try the newest code.');
+        // Remember the step so the same code cannot be used again.
+        await env.DB.prepare('UPDATE admin_2fa SET last_step = ? WHERE email = ? AND last_step < ?')
+            .bind(step, pending.email, step)
+            .run();
+    }
+
+    return respondWithSession(env, {
+        id: `admin_${pending.email}`,
+        name: pending.name,
+        email: pending.email,
+        role: 'admin',
+    });
+}
+
 export async function onRequestGet({ request, env }) {
     const session = await getSession(request, env);
     return json({ user: session ? publicUser(session) : null });
@@ -52,7 +115,7 @@ async function register(env, body, ip) {
     if (password.length < 10 || password.length > 200) {
         throw new HttpError(400, 'Password must be at least 10 characters long.');
     }
-    if (email === adminEmail(env)) {
+    if (isAdminEmail(env, email)) {
         throw new HttpError(403, 'This email is reserved for showroom administration.');
     }
 
@@ -81,13 +144,11 @@ async function login(env, body, ip) {
     await rateLimit(env, `login-acct:${email}`, 8, 900);
 
     if (email === adminEmail(env)) {
+        if (String(env.ADMIN_PASSWORD_LOGIN || '').toLowerCase() === 'off') {
+            throw new HttpError(403, 'Administrators sign in with Google.');
+        }
         if (!(await verifyAdminPassword(env, password))) throw new HttpError(401, INVALID_LOGIN);
-        return respondWithSession(env, {
-            id: 'admin_master',
-            name: 'Showroom Admin',
-            email,
-            role: 'admin',
-        });
+        return startAdminSecondStep(env, email, 'Showroom Admin');
     }
 
     const user = await env.DB.prepare(
@@ -131,10 +192,9 @@ async function google(env, body, ip) {
     if (!valid) throw new HttpError(401, 'Google sign-in could not be verified.');
 
     const email = String(token.email).toLowerCase().trim();
-    if (email === adminEmail(env)) {
-        throw new HttpError(403, 'Administrators must sign in with the admin password.');
-    }
     const name = cleanText(token.name, 80) || email.split('@')[0];
+    // Approved admin Google accounts go on to the authenticator code step.
+    if (isAdminEmail(env, email)) return startAdminSecondStep(env, email, name);
 
     let user = await env.DB.prepare(
         'SELECT id, name, email, phone, google_id FROM users WHERE google_id = ?'
@@ -176,5 +236,6 @@ export async function onRequestPost({ request, env }) {
     if (action === 'register') return register(env, body, ip);
     if (action === 'login') return login(env, body, ip);
     if (action === 'google') return google(env, body, ip);
+    if (action === 'verify-2fa') return verifySecondStep(request, env, body);
     throw new HttpError(400, 'Invalid action.');
 }

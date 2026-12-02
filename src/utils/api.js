@@ -111,6 +111,8 @@ export const api = {
         request('/api/auth?action=register', { method: 'POST', body: { name, email, phone, password } }),
     login: (email, password) =>
         request('/api/auth?action=login', { method: 'POST', body: { email, password } }),
+    // Admin second step: the 6-digit authenticator code.
+    verifyAdmin2fa: (code) => request('/api/auth?action=verify-2fa', { method: 'POST', body: { code } }),
     googleAuth: (credential) =>
         request('/api/auth?action=google', { method: 'POST', body: { credential } }),
     logout: () => request('/api/auth?action=logout', { method: 'POST', body: {} }),

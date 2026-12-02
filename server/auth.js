@@ -14,11 +14,28 @@ const dec = new TextDecoder();
 
 export const SESSION_COOKIE = '__Host-sj_session';
 const ADMIN_TTL = 60 * 60 * 12; // 12 hours
+const PENDING_2FA_TTL = 60 * 10; // 10 minutes to enter the authenticator code
 const CUSTOMER_TTL = 60 * 60 * 24 * 30; // 30 days
 const PBKDF2_ITERATIONS = 100000; // Workers runtime maximum
 
 export function adminEmail(env) {
     return String(env.ADMIN_EMAIL || 'info@sjhomeinteriors.co.uk').trim().toLowerCase();
+}
+
+/**
+ * Google accounts allowed to administer the shop: ADMIN_EMAILS (comma separated),
+ * plus ADMIN_EMAIL. Anyone else who signs in with Google is a normal customer.
+ */
+export function adminEmails(env) {
+    const list = String(env.ADMIN_EMAILS || '')
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean);
+    return new Set([...list, adminEmail(env)]);
+}
+
+export function isAdminEmail(env, email) {
+    return adminEmails(env).has(String(email || '').trim().toLowerCase());
 }
 
 /* ---------- encoding ---------- */
@@ -136,14 +153,40 @@ function readCookie(request, name) {
     return '';
 }
 
+/** Admin sessions are only issued after the authenticator code, and carry mfa: true. */
 export async function createSessionCookie(env, user) {
     const ttl = user.role === 'admin' ? ADMIN_TTL : CUSTOMER_TTL;
-    const token = await signJwt(
-        { sub: user.id, role: user.role, name: user.name, email: user.email },
-        await sessionSecret(env),
-        ttl
-    );
+    const payload = { sub: user.id, role: user.role, name: user.name, email: user.email };
+    if (user.role === 'admin') payload.mfa = true;
+    const token = await signJwt(payload, await sessionSecret(env), ttl);
     return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${ttl}`;
+}
+
+/**
+ * After the first step (Google or password) an admin gets a short "waiting for code"
+ * ticket instead of a session. It grants nothing: getSession ignores it.
+ * @param setupSecret only on first-time setup: the new authenticator secret to confirm
+ */
+export async function createPending2faCookie(env, { email, name, setupSecret = '' }) {
+    const payload = { sub: email, email, name, pending2fa: true };
+    if (setupSecret) payload.setupSecret = setupSecret;
+    const token = await signJwt(payload, await sessionSecret(env), PENDING_2FA_TTL);
+    return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${PENDING_2FA_TTL}`;
+}
+
+/** The waiting-for-code ticket, or null. */
+export async function getPending2fa(request, env) {
+    const token = readCookie(request, SESSION_COOKIE);
+    if (!token) return null;
+    let secret;
+    try {
+        secret = await sessionSecret(env);
+    } catch {
+        return null;
+    }
+    const payload = await verifyJwt(token, secret);
+    if (!payload?.pending2fa || !isAdminEmail(env, payload.email)) return null;
+    return { email: payload.email, name: payload.name || 'Showroom Admin', setupSecret: payload.setupSecret || '' };
 }
 
 export function clearSessionCookie() {
@@ -161,9 +204,10 @@ export async function getSession(request, env) {
         return null;
     }
     const payload = await verifyJwt(token, secret);
-    if (!payload || !payload.sub) return null;
-    // Admin role is only honoured for the configured admin identity.
-    const role = payload.role === 'admin' && payload.email === adminEmail(env) ? 'admin' : 'customer';
+    if (!payload || !payload.sub || payload.pending2fa) return null;
+    // Admin role is only honoured for an approved admin email that passed the authenticator check.
+    const role =
+        payload.role === 'admin' && payload.mfa === true && isAdminEmail(env, payload.email) ? 'admin' : 'customer';
     return { id: payload.sub, role, name: payload.name || '', email: payload.email || '' };
 }
 

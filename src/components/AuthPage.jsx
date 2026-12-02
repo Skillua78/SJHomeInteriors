@@ -1,9 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { User, Lock, Mail, Phone, LogOut, CheckCircle2, ShieldAlert, AlertCircle, Loader2 } from 'lucide-react';
 import { api } from '../utils/api';
-
-// Set your Google Cloud OAuth 2.0 Web Client ID here (or leave empty until generated)
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+// Only admins reach the two-step screen, so its QR code library loads on demand.
+const AdminTwoFactor = lazy(() => import('./AdminTwoFactor'));
 
 export default function AuthPage({
     currentUser,
@@ -11,7 +10,16 @@ export default function AuthPage({
     onLogout,
     onBackToShop,
     onOpenAdmin,
+    siteSettings,
 }) {
+    // The Google client ID comes from the server (GOOGLE_CLIENT_ID), or a build-time value.
+    const GOOGLE_CLIENT_ID = siteSettings?.googleClientId || import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+    // Admin sign-in second step: { twoFactor: 'setup' | 'code', email, secret?, otpauthUrl? }
+    const [challenge, setChallenge] = useState(null);
+    const finish = (data) => {
+        if (data?.twoFactor) setChallenge(data);
+        else onLogin(data.user);
+    };
     const [mode, setMode] = useState('login'); // 'login' | 'register'
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
@@ -21,9 +29,12 @@ export default function AuthPage({
     const [error, setError] = useState('');
     const googleBtnRef = useRef(null);
 
-    // Initialize Google Identity Services button
+    // Google Identity Services button. The Google script loads in the background, so wait for it.
     useEffect(() => {
-        if (!currentUser && window.google && GOOGLE_CLIENT_ID && googleBtnRef.current) {
+        if (currentUser || challenge || !GOOGLE_CLIENT_ID) return undefined;
+        let tries = 0;
+        const render = () => {
+            if (!window.google?.accounts?.id || !googleBtnRef.current) return false;
             try {
                 window.google.accounts.id.initialize({
                     client_id: GOOGLE_CLIENT_ID,
@@ -32,22 +43,30 @@ export default function AuthPage({
                 window.google.accounts.id.renderButton(googleBtnRef.current, {
                     theme: 'outline',
                     size: 'large',
-                    width: '100%',
+                    width: 320,
                     shape: 'pill',
                     text: mode === 'login' ? 'signin_with' : 'signup_with',
                 });
             } catch (err) {
                 console.error('Google Identity error:', err);
             }
-        }
-    }, [mode, currentUser]);
+            return true;
+        };
+        if (render()) return undefined;
+        const timer = setInterval(() => {
+            tries += 1;
+            if (render() || tries > 40) clearInterval(timer);
+        }, 250);
+        return () => clearInterval(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [mode, currentUser, challenge, GOOGLE_CLIENT_ID]);
 
     const handleGoogleResponse = async (response) => {
         setLoading(true);
         setError('');
         try {
             const data = await api.googleAuth(response.credential);
-            onLogin(data.user);
+            finish(data);
         } catch (err) {
             setError(err.message || 'Failed to complete Google Sign-In. Please try again.');
         } finally {
@@ -72,7 +91,7 @@ export default function AuthPage({
                     ? await api.register(name, email, phone, password)
                     : await api.login(email, password);
             setPassword('');
-            onLogin(data.user);
+            finish(data);
         } catch (err) {
             setError(err.message || 'Sign-in failed. Please try again.');
         } finally {
@@ -132,6 +151,28 @@ export default function AuthPage({
                             <LogOut className="w-3.5 h-3.5" /> Sign Out
                         </button>
                     </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (challenge) {
+        return (
+            <div className="max-w-md mx-auto px-4 py-16">
+                <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-xl">
+                    <Suspense fallback={<Loader2 className="w-6 h-6 animate-spin text-stone-400 mx-auto" aria-label="Loading" />}>
+                    <AdminTwoFactor
+                        challenge={challenge}
+                        onDone={(user) => {
+                            setChallenge(null);
+                            onLogin(user);
+                        }}
+                        onCancel={async () => {
+                            setChallenge(null);
+                            await api.logout().catch(() => {});
+                        }}
+                    />
+                    </Suspense>
                 </div>
             </div>
         );

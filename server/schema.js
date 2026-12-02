@@ -7,7 +7,7 @@
  * /migrations for anyone who prefers to apply it with wrangler.
  */
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 const TABLES = [
     `CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
@@ -78,6 +78,14 @@ const TABLES = [
        items_json TEXT NOT NULL,
        total REAL NOT NULL,
        status TEXT NOT NULL DEFAULT 'PENDING_DISPATCH',
+       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+     )`,
+
+    // One authenticator-app secret per admin email (two-step sign-in).
+    `CREATE TABLE IF NOT EXISTS admin_2fa (
+       email TEXT PRIMARY KEY,
+       secret TEXT NOT NULL,
+       last_step INTEGER NOT NULL DEFAULT 0,
        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
      )`,
 

@@ -589,6 +589,7 @@ export default function App() {
                         onLogout={handleLogout}
                         onBackToShop={() => navigate('home')}
                         onOpenAdmin={openAdmin}
+                        siteSettings={siteSettings}
                     />
                 )}
             </main>

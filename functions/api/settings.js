@@ -15,6 +15,8 @@ function present(env, settings) {
         paymentOptions: paymentOptions(env, settings),
         // Booleans only - the keys themselves never leave the server.
         stripeConfigured: Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET),
+        // Public value: the Google sign-in button needs it in the browser.
+        googleClientId: String(env.GOOGLE_CLIENT_ID || ''),
     };
 }
 

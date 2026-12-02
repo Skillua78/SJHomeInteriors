@@ -154,3 +154,26 @@ tests/              vitest unit tests
   on WhatsApp or Facebook opens that product directly.
 - Business details for the footer (registered name, company number, registered office, VAT) are
   in Admin → Settings → Showroom contact.
+
+## 11. Admin sign-in: Google + authenticator code
+
+Admin sign-in is two steps: your Google account, then a 6-digit code from an authenticator app
+(Google Authenticator, Microsoft Authenticator, Authy or a password manager).
+
+1. **Google Cloud** (console.cloud.google.com): APIs & Services → Credentials → Create credentials →
+   OAuth client ID → Web application. Under "Authorised JavaScript origins" add
+   `https://sjhomeinteriors.co.uk` and `https://www.sjhomeinteriors.co.uk`. Copy the Client ID.
+2. **Cloudflare Pages → Settings → Variables** (Production), then redeploy:
+   - `GOOGLE_CLIENT_ID` = the Client ID from step 1
+   - `ADMIN_EMAILS` = the Google account(s) allowed to run the shop, comma separated,
+     e.g. `you@gmail.com, partner@gmail.com`
+   - optional `ADMIN_PASSWORD_LOGIN` = `off` to stop the old admin password working at all
+     (leave it unset until Google sign-in works, so you cannot lock yourself out)
+3. Open the site → Sign in → **Sign in with Google**. The first time, a QR code appears: scan it
+   in the authenticator app and type the 6-digit code. After that, each sign-in asks only for the code.
+
+Every admin sign-in (Google or the admin password) needs the code. Admin sessions last 12 hours.
+Sessions from before this change no longer have admin access, so sign in again once.
+
+**Lost your phone?** Remove the stored secret; the next sign-in shows a new QR code:
+`npx wrangler d1 execute <your-database-name> --remote --command "DELETE FROM admin_2fa WHERE email = 'you@gmail.com'"`
