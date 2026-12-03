@@ -36,6 +36,21 @@ function imageUrl(img) {
     return '';
 }
 
+/**
+ * Google allows product ids of at most 50 characters. Longer ids are shortened to their first
+ * 41 characters plus a hash of the full id, so each product keeps the same Merchant Center id.
+ */
+function feedId(id) {
+    const s = String(id);
+    if (s.length <= 50) return s;
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i += 1) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return `${s.slice(0, 41)}-${h.toString(16).padStart(8, '0')}`;
+}
+
 const tag = (name, value) => (value === '' || value === null || value === undefined ? '' : `<g:${name}>${xmlEscape(value)}</g:${name}>`);
 
 export async function onRequestGet({ request, env }) {
@@ -90,7 +105,7 @@ export async function onRequestGet({ request, env }) {
             items.push(
                 [
                     '<item>',
-                    tag('id', p.id),
+                    tag('id', feedId(p.id)),
                     `<title>${xmlEscape(String(p.name).slice(0, 150))}</title>`,
                     `<description>${xmlEscape(description)}</description>`,
                     `<link>${xmlEscape(`${origin}/?product=${encodeURIComponent(p.id)}`)}</link>`,
