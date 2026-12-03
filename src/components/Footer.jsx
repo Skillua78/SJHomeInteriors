@@ -4,6 +4,7 @@ import Logo from './Logo';
 import PaymentBadges from './ui/PaymentBadges';
 import { validateSafeHttpsUrl } from '../utils/security';
 import AdminEditButton from './admin/AdminEditButton';
+import { openCookieSettings } from '../utils/analytics';
 
 export function formatWhatsAppHref(raw) {
     if (!raw) return '';
@@ -162,6 +163,15 @@ export default function Footer({
                                 >
                                     Cookie Policy
                             </a>
+                            </li>
+                            <li>
+                                <button
+                                    type="button"
+                                    onClick={openCookieSettings}
+                                    className="min-h-11 lg:min-h-9 min-w-11 flex items-center text-left hover:text-white transition-colors cursor-pointer"
+                                >
+                                    Cookie settings
+                                </button>
                             </li>
                             {isAdmin && (
                                 <li className="pt-1">
