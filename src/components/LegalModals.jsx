@@ -43,7 +43,8 @@ export default function LegalModals({ activeDoc, onClose }) {
                 `1. Data Controller: ${SHOP_INFO.name} (${SHOP_INFO.address}) is the Data Controller for personal data collected via SJHomeInteriors.co.uk.`,
                 '2. Lawful Basis for Processing (Art. 6 UK GDPR): We process order and delivery details under Article 6(1)(b) (performance of a contract), customer reviews under Article 6(1)(a) (explicit consent), and security logs under Article 6(1)(f) (legitimate interests).',
                 '3. Data Retention: Order records are retained for 6 years to comply with HMRC tax obligations. Unverified review submissions or account profiles are deleted upon request.',
-                `4. Your UK GDPR Rights: You have the right to access, rectify, erase, restrict, or port your personal data, and to lodge a complaint with the UK Information Commissioner's Office (ICO - ico.org.uk). Contact ${SHOP_INFO.email} for Subject Access Requests.`,
+                '4. Cookies & Analytics: Essential storage keeps you signed in and remembers your basket. Only if you choose "Accept all" do we use Google Analytics cookies (_ga, up to 2 years) to measure visits and sales, and offer an optional Google Customer Reviews survey after an order. You can change your choice at any time with "Cookie settings" at the bottom of every page. Full details: sjhomeinteriors.co.uk/privacy#cookies.',
+                `5. Your UK GDPR Rights: You have the right to access, rectify, erase, restrict, or port your personal data, and to lodge a complaint with the UK Information Commissioner's Office (ICO - ico.org.uk). Contact ${SHOP_INFO.email} for Subject Access Requests.`,
             ],
         },
     };
