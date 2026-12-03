@@ -47,8 +47,8 @@ export default function CategoryGrid({ categories = [], customCategories = {}, o
                 {categories.map((cat) => {
                     const coverSrc =
                         validateSafeImageUrl(customCategories?.[cat.name]) ||
-                        DEFAULT_CATEGORY_IMAGES[cat.name] ||
                         sizedImage(cat.image, 800) ||
+                        DEFAULT_CATEGORY_IMAGES[cat.name] ||
                         FALLBACK;
                     return (
                         <button
