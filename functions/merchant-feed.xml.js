@@ -7,6 +7,8 @@
  * Price = the cheapest way to buy the product: base price plus the cheapest option in each
  * option group the customer has to pick from (fabric, size, mattress, lift).
  */
+import { feedId } from '../shared/feedId.js';
+
 const xmlEscape = (s) =>
     String(s ?? '')
         // Drop control characters that are not allowed in XML.
@@ -34,21 +36,6 @@ function imageUrl(img) {
     if (typeof img === 'string') return img;
     if (img && typeof img === 'object') return img.url || img.src || '';
     return '';
-}
-
-/**
- * Google allows product ids of at most 50 characters. Longer ids are shortened to their first
- * 41 characters plus a hash of the full id, so each product keeps the same Merchant Center id.
- */
-function feedId(id) {
-    const s = String(id);
-    if (s.length <= 50) return s;
-    let h = 0x811c9dc5;
-    for (let i = 0; i < s.length; i += 1) {
-        h ^= s.charCodeAt(i);
-        h = Math.imul(h, 0x01000193) >>> 0;
-    }
-    return `${s.slice(0, 41)}-${h.toString(16).padStart(8, '0')}`;
 }
 
 const tag = (name, value) => (value === '' || value === null || value === undefined ? '' : `<g:${name}>${xmlEscape(value)}</g:${name}>`);
