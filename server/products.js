@@ -121,7 +121,10 @@ export async function listProducts(env, params, defaultFeePence) {
         );
     }
 
+    // Which numbered parameter holds the search pattern, so "best match" ordering can reuse it.
+    let searchParam = 0;
     if (params.q) {
+        searchParam = binds.length + 1;
         const like = `%${params.q.replace(/[\\%_]/g, '\\$&')}%`;
         where.push(
             `(name LIKE ?1 ESCAPE '\\' OR category LIKE ?1 ESCAPE '\\' OR subcategory LIKE ?1 ESCAPE '\\'
@@ -142,12 +145,22 @@ export async function listProducts(env, params, defaultFeePence) {
 
     if (params.color) {
         where.push(`EXISTS (SELECT 1 FROM json_each(products.colors_json) AS c
-                     WHERE c.type = 'text' AND lower(trim(c.value)) = lower(?) AND ${NOT_SOLD_OUT_COLOUR})`);
+                     WHERE c.type = 'text' AND lower(trim(c.value)) = lower(?${binds.length + 1}) AND ${NOT_SOLD_OUT_COLOUR})`);
         binds.push(params.color);
     }
 
+    // "Best match" for a search: names starting with it, then names containing it,
+    // then category matches, then the rest (description / code), newest first within each.
+    const relevance =
+        params.sort === 'relevance' && searchParam
+            ? `CASE WHEN name LIKE substr(?${searchParam}, 2) ESCAPE '\\' THEN 0
+                    WHEN name LIKE ?${searchParam} ESCAPE '\\' THEN 1
+                    WHEN category LIKE ?${searchParam} ESCAPE '\\' OR subcategory LIKE ?${searchParam} ESCAPE '\\' THEN 2
+                    ELSE 3 END, ${SORTS.featured}`
+            : '';
+
     // Admins see their starred products first.
-    const order = `${params.includeHidden ? 'is_starred DESC, ' : ''}${SORTS[params.sort] || SORTS.featured}`;
+    const order = `${params.includeHidden ? 'is_starred DESC, ' : ''}${relevance || SORTS[params.sort] || SORTS.featured}`;
     const whereSql = where.join(' AND ');
     const limit = params.limit;
     const offset = params.offset;

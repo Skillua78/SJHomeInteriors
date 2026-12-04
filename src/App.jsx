@@ -498,6 +498,7 @@ export default function App() {
                 onNavigate={navigate}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
+                onOpenProduct={(product) => setModalData({ product })}
                 onSelectCategory={handleSelectCategory}
                 cartCount={cartCount}
                 onOpenCart={() => setIsCartOpen(true)}

@@ -224,6 +224,15 @@ export function localListProducts(products, params = {}, defaultFeePounds = 50) 
             (p.colors || []).some((c) => String(c).trim().toLowerCase() === wanted && !isColourSoldOut(p, c))
         );
     }
+    if (params.sort === 'relevance' && q) {
+        const rank = (p) => {
+            const name = String(p.name || '').toLowerCase();
+            if (name.startsWith(q)) return 0;
+            if (name.includes(q)) return 1;
+            return `${p.category} ${p.subcategory}`.toLowerCase().includes(q) ? 2 : 3;
+        };
+        list = [...list].sort((a, b) => rank(a) - rank(b));
+    }
     if (params.sort === 'low') list = [...list].sort((a, b) => a.price - b.price);
     if (params.sort === 'high') list = [...list].sort((a, b) => b.price - a.price);
 

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, ShoppingBag, User, ShieldAlert, MapPin, Menu, X, ArrowRight } from 'lucide-react';
 import Logo from './Logo';
+import SiteSearch from './SiteSearch';
 
 export default function Navbar({
     currentPage,
     onNavigate,
     searchQuery,
     setSearchQuery,
+    onOpenProduct,
     onSelectCategory,
     cartCount,
     onOpenCart,
@@ -42,9 +44,18 @@ export default function Navbar({
         }, 50);
     };
 
-    const handleSearch = (value) => {
-        setSearchQuery(value);
+    // Every match in the shop grid (Enter or "See all" in the search results).
+    const showAllResults = () => {
+        setMobileMenuOpen(false);
         if (currentPage !== 'home') onNavigate('home');
+        setTimeout(() => {
+            document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+        }, 50);
+    };
+
+    const openFromSearch = (product) => {
+        setMobileMenuOpen(false);
+        onOpenProduct(product);
     };
 
     const navCategories = ['All', ...availableCategories];
@@ -85,20 +96,14 @@ export default function Navbar({
                     </div>
 
                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                        <div className="relative hidden lg:block lg:w-72 xl:w-96">
-                            <label htmlFor="site-search" className="sr-only">
-                                Search furniture
-                            </label>
-                            <input
-                                id="site-search"
-                                type="search"
-                                maxLength={80}
+                        <div className="hidden lg:block lg:w-72 xl:w-96">
+                            <SiteSearch
                                 value={searchQuery}
-                                onChange={(e) => handleSearch(e.target.value)}
-                                placeholder="Search sofas, beds, tables…"
-                                className="w-full h-11 pl-9 pr-4 text-sm bg-white border border-stone-300 rounded-full focus:outline-none focus:border-bronze focus:ring-2 focus:ring-bronze/20 transition"
+                                onChange={setSearchQuery}
+                                onOpenProduct={openFromSearch}
+                                onSeeAll={showAllResults}
+                                inputClassName="w-full h-11 pl-9 pr-4 text-sm bg-white border border-stone-300 rounded-full focus:outline-none focus:border-bronze focus:ring-2 focus:ring-bronze/20 transition"
                             />
-                            <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                         </div>
 
                         <button
@@ -195,27 +200,15 @@ export default function Navbar({
 
                 {mobileMenuOpen && (
                     <div className="lg:hidden absolute inset-x-0 top-full max-h-[calc(100svh-4.5rem)] overflow-y-auto overscroll-contain bg-white border-b border-stone-200 px-4 pt-3.5 pb-5 space-y-3.5 shadow-2xl">
-                        <div className="relative">
-                            <input
-                                ref={mobileSearchRef}
-                                type="search"
-                                maxLength={80}
-                                value={searchQuery}
-                                onChange={(e) => handleSearch(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                        setMobileMenuOpen(false);
-                                        setTimeout(() => {
-                                            document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
-                                        }, 50);
-                                    }
-                                }}
-                                aria-label="Search furniture"
-                                placeholder="Search sofas, beds, tables…"
-                                className="w-full h-12 pl-10 pr-4 text-base bg-cream border border-stone-300 rounded-full focus:outline-none focus:border-bronze"
-                            />
-                            <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                        </div>
+                        <SiteSearch
+                            variant="mobile"
+                            inputRef={mobileSearchRef}
+                            value={searchQuery}
+                            onChange={setSearchQuery}
+                            onOpenProduct={openFromSearch}
+                            onSeeAll={showAllResults}
+                            inputClassName="w-full h-12 pl-10 pr-4 text-base bg-cream border border-stone-300 rounded-full focus:outline-none focus:border-bronze"
+                        />
 
                         <div className="space-y-2 text-sm font-semibold">
                             <button

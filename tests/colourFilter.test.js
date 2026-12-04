@@ -98,6 +98,18 @@ describe('colour filter', () => {
         expect(names(result.colours)).toEqual(['Grey 1', 'White 1']);
     });
 
+    it('puts name matches first for live search results', async () => {
+        // Both are corner sofas, but only Jupiter has "Corner" in its name.
+        const newest = await list({ q: 'corner' });
+        expect(newest.items.map((p) => p.id)).toEqual(['azzuro', 'jupiter']);
+        const best = await list({ q: 'corner', sort: 'relevance' });
+        expect(best.items.map((p) => p.id)).toEqual(['jupiter', 'azzuro']);
+        // With a colour filter too (its parameter follows the search one).
+        const grey = await list({ q: 'corner', sort: 'relevance', color: 'grey' });
+        expect(grey.items.map((p) => p.id)).toEqual(['jupiter', 'azzuro']);
+        expect(names(grey.colours)).toEqual(['Grey 2', 'Beige 1']);
+    });
+
     it('only sends the colours with the first page', async () => {
         const next = await listProducts(env, { limit: 1, offset: 1, category: 'Sofas' }, 5000);
         expect(next.colours).toBeUndefined();
