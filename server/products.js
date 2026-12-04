@@ -14,6 +14,7 @@ import { HttpError, cleanText } from './http.js';
 import { planImages, orphanOwnerMedia, reviveOwnerMedia } from './media.js';
 import { OPTION_GROUPS, isFacingChoice, toPence, fromPence, resolveAssemblyFeePence } from '../shared/pricing.js';
 import { cleanStockNumber, cleanColorStock } from '../shared/stock.js';
+import { isFinishLabel } from '../shared/colours.js';
 
 const SUMMARY_COLUMNS = `id, name, price, previous_price, substr(description, 1, 240) AS description,
     category, subcategory, badge, stock, is_popular, is_trending, delivery, colors_json,
@@ -134,6 +135,17 @@ export async function listProducts(env, params, defaultFeePence) {
         binds.push(like);
     }
 
+    // Colour facets cover everything the other filters allow, so choosing a colour never
+    // hides the other colours on offer.
+    const baseWhereSql = where.join(' AND ');
+    const baseBinds = [...binds];
+
+    if (params.color) {
+        where.push(`EXISTS (SELECT 1 FROM json_each(products.colors_json) AS c
+                     WHERE c.type = 'text' AND lower(trim(c.value)) = lower(?) AND ${NOT_SOLD_OUT_COLOUR})`);
+        binds.push(params.color);
+    }
+
     // Admins see their starred products first.
     const order = `${params.includeHidden ? 'is_starred DESC, ' : ''}${SORTS[params.sort] || SORTS.featured}`;
     const whereSql = where.join(' AND ');
@@ -148,11 +160,21 @@ export async function listProducts(env, params, defaultFeePence) {
     // The total is only needed for the first page.
     if (offset === 0) {
         statements.push(
-            env.DB.prepare(`SELECT COUNT(*) AS n FROM products WHERE ${whereSql}`).bind(...binds)
+            env.DB.prepare(`SELECT COUNT(*) AS n FROM products WHERE ${whereSql}`).bind(...binds),
+            // json_each has its own "id" column, so the product filter runs in a subquery first.
+            env.DB.prepare(
+                `SELECT MIN(trim(c.value)) AS name, COUNT(DISTINCT p.pid) AS n
+                 FROM (SELECT id AS pid, colors_json, color_stock_json FROM products WHERE ${baseWhereSql}) AS p,
+                      json_each(p.colors_json) AS c
+                 WHERE c.type = 'text' AND trim(c.value) != ''
+                   AND NOT EXISTS (SELECT 1 FROM json_each(p.color_stock_json) AS cs
+                                   WHERE cs.key = c.value AND cs.value = 0)
+                 GROUP BY lower(trim(c.value))`
+            ).bind(...baseBinds)
         );
     }
 
-    const [page, count] = await env.DB.batch(statements);
+    const [page, count, colourRows] = await env.DB.batch(statements);
     const rows = page.results || [];
     const hasMore = rows.length > limit;
 
@@ -160,7 +182,20 @@ export async function listProducts(env, params, defaultFeePence) {
         items: rows.slice(0, limit).map((r) => mapSummary(r, defaultFeePence, { admin: Boolean(params.includeHidden) })),
         nextOffset: hasMore ? offset + limit : null,
         total: count ? Number(count.results?.[0]?.n) || 0 : undefined,
+        colours: colourRows ? colourFacets(colourRows.results || []) : undefined,
     };
+}
+
+/** A colour of the product that is not marked sold out (used inside json_each AS c). */
+const NOT_SOLD_OUT_COLOUR = `NOT EXISTS (SELECT 1 FROM json_each(products.color_stock_json) AS cs
+                               WHERE cs.key = c.value AND cs.value = 0)`;
+
+/** Real colours only (no "Chrome Legs" or "High Gloss"), most common first. */
+export function colourFacets(rows) {
+    return rows
+        .map((r) => ({ name: String(r.name || '').trim(), count: Number(r.n) || 0 }))
+        .filter((c) => c.name && c.count > 0 && !isFinishLabel(c.name))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 /** Category / subcategory counts for navigation (one grouped index scan). */

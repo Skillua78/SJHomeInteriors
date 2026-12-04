@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Flame, Sparkles, Edit3, Images, Scale, Check } from 'lucide-react';
 import { sizedImage } from '../utils/security';
 import { resolveColorHex, splitColorsAndFinishes } from '../utils/colors';
@@ -31,13 +31,21 @@ export default function ProductCard({
     promo = null,
     isCompared = false,
     onToggleCompare,
+    preferredColor = '',
 }) {
     const { colors, selectableFinishes, staticFinishes } = useMemo(
         () => splitColorsAndFinishes(product.colors),
         [product.colors]
     );
     const choices = colors.length > 0 ? colors : selectableFinishes;
-    const [selectedColor, setSelectedColor] = useState(() => firstAvailableChoice(product, choices));
+    // When the shop is filtered by colour, show each product in that colour.
+    const preferredChoice = preferredColor
+        ? choices.find((c) => c.toLowerCase() === preferredColor.toLowerCase() && !isColourSoldOut(product, c))
+        : undefined;
+    const [selectedColor, setSelectedColor] = useState(() => preferredChoice || firstAvailableChoice(product, choices));
+    useEffect(() => {
+        if (preferredChoice) setSelectedColor(preferredChoice);
+    }, [preferredChoice]);
 
     const colourPhoto = sizedImage(product.colorImages?.[selectedColor] || '', 800);
     const image = colourPhoto || sizedImage(product.image, 800) || FALLBACK_IMAGE;

@@ -1,6 +1,7 @@
 /**
  * /api/products
- *   GET     public   paginated summaries: ?category=&subcategory=&q=&sort=&stock=&limit=&offset=
+ *   GET     public   paginated summaries: ?category=&subcategory=&color=&q=&sort=&stock=&limit=&offset=
+ *                    (the first page also lists the colours on offer for those filters)
  *   POST    admin    create            (?action=restore&id= undoes a delete)
  *   PUT     admin    replace a product, or { id, stockOnly, stock },
  *                    or { id, colorStockOnly, colorStock: { colour: count | null } }
@@ -46,6 +47,7 @@ export async function onRequestGet({ request, env }) {
         {
             category: cleanText(q.get('category'), 60),
             subcategory: cleanText(q.get('subcategory'), 60),
+            color: cleanText(q.get('color'), 60),
             q: cleanText(q.get('q'), 80),
             sort: cleanText(q.get('sort'), 12),
             stock: cleanText(q.get('stock'), 16),

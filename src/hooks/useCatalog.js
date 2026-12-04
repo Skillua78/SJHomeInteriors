@@ -26,7 +26,7 @@ export async function fetchProductDetail(id, { fresh = false } = {}) {
  * Server-driven catalogue: one page of product summaries at a time, filtered
  * and sorted by the API, plus category counts for navigation.
  */
-export function useCatalog({ category, subcategory, search, sort, visibility = 'visible' }) {
+export function useCatalog({ category, subcategory, color = '', search, sort, visibility = 'visible' }) {
     const [items, setItems] = useState([]);
     const [total, setTotal] = useState(0);
     const [nextOffset, setNextOffset] = useState(null);
@@ -34,6 +34,8 @@ export function useCatalog({ category, subcategory, search, sort, visibility = '
     const [loadingMore, setLoadingMore] = useState(false);
     const [error, setError] = useState('');
     const [facets, setFacets] = useState(EMPTY_FACETS);
+    // Colours on offer for the current category / subcategory / search: [{ name, count }].
+    const [colours, setColours] = useState([]);
     const [offline, setOffline] = useState(offlineMode);
     const [version, setVersion] = useState(0);
     const [debouncedSearch, setDebouncedSearch] = useState(search);
@@ -51,6 +53,7 @@ export function useCatalog({ category, subcategory, search, sort, visibility = '
             const params = {
                 category,
                 subcategory,
+                color: color && color !== 'All' ? color : undefined,
                 q: debouncedSearch,
                 sort,
                 limit: PAGE_SIZE,
@@ -72,7 +75,7 @@ export function useCatalog({ category, subcategory, search, sort, visibility = '
             }
             return localListProducts(initialProducts, params);
         },
-        [category, subcategory, debouncedSearch, sort, visibility]
+        [category, subcategory, color, debouncedSearch, sort, visibility]
     );
 
     // First page whenever the filters change (or after refresh()).
@@ -89,6 +92,7 @@ export function useCatalog({ category, subcategory, search, sort, visibility = '
                 setItems(page.items);
                 setTotal(page.total ?? page.items.length);
                 setNextOffset(page.nextOffset);
+                setColours(Array.isArray(page.colours) ? page.colours : []);
             })
             .catch((err) => {
                 if (id !== requestId.current) return;
@@ -157,6 +161,7 @@ export function useCatalog({ category, subcategory, search, sort, visibility = '
         loadingMore,
         error,
         facets,
+        colours,
         offline,
         loadMore,
         refresh,

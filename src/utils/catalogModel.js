@@ -11,6 +11,7 @@ import {
     resolveAssemblyFeePence,
 } from '../../shared/pricing.js';
 import { isSelectionSoldOut, isColourSoldOut } from '../../shared/stock.js';
+import { isFinishLabel } from '../../shared/colours.js';
 
 export const MAX_QTY_PER_LINE = 20;
 
@@ -215,6 +216,14 @@ export function localListProducts(products, params = {}, defaultFeePounds = 50) 
             .toLowerCase()
             .includes(q);
     });
+    // Same rules as the API: colours on offer before the colour filter, then the filter.
+    const colours = localColourFacets(list);
+    if (params.color) {
+        const wanted = String(params.color).trim().toLowerCase();
+        list = list.filter((p) =>
+            (p.colors || []).some((c) => String(c).trim().toLowerCase() === wanted && !isColourSoldOut(p, c))
+        );
+    }
     if (params.sort === 'low') list = [...list].sort((a, b) => a.price - b.price);
     if (params.sort === 'high') list = [...list].sort((a, b) => b.price - a.price);
 
@@ -224,7 +233,26 @@ export function localListProducts(products, params = {}, defaultFeePounds = 50) 
         items: list.slice(offset, offset + limit).map((p) => summarise(p, defaultFeePounds)),
         nextOffset: offset + limit < list.length ? offset + limit : null,
         total: list.length,
+        colours: offset === 0 ? colours : undefined,
     };
+}
+
+/** Real colours offered by these products (sold-out colours left out), most common first. */
+export function localColourFacets(products) {
+    const byKey = new Map();
+    for (const p of products) {
+        const seen = new Set();
+        for (const raw of p.colors || []) {
+            const name = String(raw || '').trim();
+            const key = name.toLowerCase();
+            if (!name || seen.has(key) || isFinishLabel(name) || isColourSoldOut(p, raw)) continue;
+            seen.add(key);
+            const entry = byKey.get(key) || { name, count: 0 };
+            entry.count += 1;
+            byKey.set(key, entry);
+        }
+    }
+    return [...byKey.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 export function localGetProduct(products, id, defaultFeePounds = 50) {

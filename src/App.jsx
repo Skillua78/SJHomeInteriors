@@ -17,6 +17,7 @@ import CompareDrawer from './components/CompareDrawer';
 import { useCompare } from './hooks/useCompare';
 import CategoryGrid from './components/CategoryGrid';
 import ProductCard from './components/ProductCard';
+import ColourFilter from './components/ColourFilter';
 import ProductModal from './components/product/ProductModal';
 import CartDrawer from './components/CartDrawer';
 import BasketPage from './components/checkout/BasketPage';
@@ -154,6 +155,7 @@ export default function App() {
 
     const [activeCategory, setActiveCategory] = useState('All');
     const [activeSubcategory, setActiveSubcategory] = useState('All');
+    const [activeColour, setActiveColour] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
     const [sortBy, setSortBy] = useState('featured');
 
@@ -250,6 +252,7 @@ export default function App() {
     const catalog = useCatalog({
         category: activeCategory,
         subcategory: activeSubcategory,
+        color: activeColour,
         search: searchQuery,
         sort: sortBy,
         visibility: currentUser?.role === 'admin' ? adminVisibility : 'visible',
@@ -343,6 +346,7 @@ export default function App() {
     const handleSelectCategory = (category) => {
         setActiveCategory(category);
         setActiveSubcategory('All');
+        setActiveColour('All');
     };
 
     // While a promotion runs, sale items carry its badge (e.g. "Christmas Sale") in its colours.
@@ -618,6 +622,13 @@ export default function App() {
                                 </div>
                             )}
 
+                            <ColourFilter
+                                colours={catalog.colours}
+                                value={activeColour}
+                                onChange={setActiveColour}
+                                customColors={siteSettings.customColors}
+                            />
+
                             {searchQuery.trim() && (
                                 <p className="mt-4 text-sm text-stone-600">
                                     Results for “{searchQuery.trim()}” ·{' '}
@@ -681,6 +692,7 @@ export default function App() {
                                                 isAdmin={isAdmin}
                                                 onEditProduct={handleEditProduct}
                                                 customColors={siteSettings.customColors}
+                                                preferredColor={activeColour === 'All' ? '' : activeColour}
                                                 promo={productPromo}
                                                 isCompared={compare.has(product.id)}
                                                 onToggleCompare={compare.toggle}
