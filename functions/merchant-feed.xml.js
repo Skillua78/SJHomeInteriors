@@ -7,6 +7,8 @@
  * Price = the cheapest way to buy the product: base price plus the cheapest option in each
  * option group the customer has to pick from (fabric, size, mattress, lift).
  */
+import { feedId } from '../shared/feedId.js';
+
 const xmlEscape = (s) =>
     String(s ?? '')
         // Drop control characters that are not allowed in XML.
@@ -90,7 +92,7 @@ export async function onRequestGet({ request, env }) {
             items.push(
                 [
                     '<item>',
-                    tag('id', p.id),
+                    tag('id', feedId(p.id)),
                     `<title>${xmlEscape(String(p.name).slice(0, 150))}</title>`,
                     `<description>${xmlEscape(description)}</description>`,
                     `<link>${xmlEscape(`${origin}/?product=${encodeURIComponent(p.id)}`)}</link>`,

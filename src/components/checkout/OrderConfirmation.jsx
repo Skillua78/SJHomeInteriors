@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { trackPurchase, showCustomerReviewsOptIn } from '../../utils/analytics';
 import { formatGBP } from '../../../shared/pricing.js';
 import { validateSafeHttpsUrl } from '../../utils/security';
 
@@ -61,6 +63,14 @@ export default function OrderConfirmation({ order, onBackToShop, bank }) {
     const paidOnline = ['card', 'klarna'].includes(order.paymentMethod);
     const pending = paidOnline && order.paymentStatus === 'pending';
     const failed = paidOnline && ['failed', 'expired'].includes(order.paymentStatus);
+
+    // A placed order (paid online, or pay on delivery / bank transfer / showroom) counts as a purchase.
+    const placed = !failed && !pending;
+    useEffect(() => {
+        if (!placed) return;
+        trackPurchase(order);
+        showCustomerReviewsOptIn(order);
+    }, [placed, order]);
 
     const Icon = failed ? XCircle : pending ? Clock : CheckCircle2;
     const tone = failed

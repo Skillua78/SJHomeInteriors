@@ -1,23 +1,21 @@
 import { useState, useEffect } from 'react';
 import { Cookie } from 'lucide-react';
+import { CONSENT_ALL, CONSENT_ESSENTIAL, loadAnalytics, needsConsentChoice, hasAnalyticsConsent, saveConsent } from '../utils/analytics';
 
 export default function CookieBanner({ onOpenLegal }) {
     const [visible, setVisible] = useState(false);
 
     useEffect(() => {
-        try {
-            if (!localStorage.getItem('sj_cookie_consent')) setVisible(true);
-        } catch {
-            setVisible(true);
-        }
+        if (needsConsentChoice()) setVisible(true);
+        else if (hasAnalyticsConsent()) loadAnalytics();
+        // The footer's "Cookie settings" link reopens the banner so visitors can change their mind.
+        const reopen = () => setVisible(true);
+        window.addEventListener('sj:open-cookie-settings', reopen);
+        return () => window.removeEventListener('sj:open-cookie-settings', reopen);
     }, []);
 
     const accept = (type) => {
-        try {
-            localStorage.setItem('sj_cookie_consent', type);
-        } catch {
-            // Storage blocked: hide the banner for this visit anyway.
-        }
+        saveConsent(type === 'all' ? CONSENT_ALL : CONSENT_ESSENTIAL);
         setVisible(false);
     };
 
@@ -36,7 +34,9 @@ export default function CookieBanner({ onOpenLegal }) {
                 <div className="min-w-0">
                     <h2 className="font-serif text-lg font-semibold">Cookie preferences</h2>
                     <p className="text-sm text-stone-300 mt-1 leading-relaxed">
-                        We use cookies to remember your basket and improve your visit.{' '}
+                        We use essential storage to run the shop and remember your basket. With your
+                        permission we also use Google Analytics cookies to see how visitors use the site
+                        and which products sell.{' '}
                         <button
                             type="button"
                             onClick={() => onOpenLegal('cookies')}
