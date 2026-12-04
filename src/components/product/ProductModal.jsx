@@ -17,7 +17,15 @@ import TrustBar from '../TrustBar';
 import DeliveryCheck from './DeliveryCheck';
 import { productLink } from '../../utils/productLink';
 import StarRating from '../ui/StarRating';
-import { whatsAppLink, productEnquiryMessage } from '../../utils/storefront';
+import { whatsAppLink, productEnquiryMessage, soldOutEnquiryMessage } from '../../utils/storefront';
+import {
+    colourStockOf,
+    firstAvailableChoice,
+    isColourSoldOut,
+    isEntirelySoldOut,
+    isSelectionSoldOut,
+    stockChoices,
+} from '../../../shared/stock.js';
 
 const FALLBACK_IMAGE =
     'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1000&q=85';
@@ -62,9 +70,8 @@ export default function ProductModal({
         setLoadError('');
         setAddError('');
         setExpanded(false);
-        const summarySplit = splitColorsAndFinishes(summary.colors);
         setSelections({
-            color: data.initialColor || summarySplit.colors[0] || summarySplit.selectableFinishes[0] || '',
+            color: data.initialColor || firstAvailableChoice(summary, stockChoices(summary)),
         });
 
         fetchProductDetail(summary.id)
@@ -76,9 +83,7 @@ export default function ProductModal({
                 }
                 const v = full.variations || {};
                 setDetail(full);
-                const fullSplit = splitColorsAndFinishes(full.colors);
-                const startColour =
-                    data.initialColor || fullSplit.colors[0] || fullSplit.selectableFinishes[0] || '';
+                const startColour = data.initialColor || firstAvailableChoice(full, stockChoices(full));
                 const tagged = (v.photoColors || []).findIndex((c) => c && c === startColour);
                 setGalleryJump(tagged > 0 ? { index: tagged, key: `start-${full.id}-${startColour}` } : null);
                 setSelections({
@@ -121,12 +126,21 @@ export default function ProductModal({
             ? Number(product.previousPrice) + optionsDelta
             : null;
 
-    const tracked = product.stock !== null && product.stock !== undefined;
+    // 0 means sold out, for the whole product or for the chosen colour.
+    const soldOut = isEntirelySoldOut(product, stockChoices(product));
+    const selectionSoldOut = isSelectionSoldOut(product, selections.color);
+    const colourCount = colourStockOf(product, selections.color);
+    const tracked = colourCount !== null || (product.stock !== null && product.stock !== undefined);
+    const stock = selectionSoldOut ? 0 : colourCount !== null ? colourCount : tracked ? Number(product.stock) : null;
     // Stock and lead time in plain words, e.g. "In stock at our Maltby showroom · delivery in 3–5 days".
     const leadTime = String(product.delivery || '').trim();
     const availabilityText = [
-        tracked ? (Number(product.stock) > 0 ? 'In stock at our Maltby showroom' : 'Made to order') : '',
-        leadTime ? `delivery in ${leadTime}` : '',
+        selectionSoldOut
+            ? 'Sold out - message us and we will tell you when it is back'
+            : tracked
+              ? 'In stock at our Maltby showroom'
+              : '',
+        !selectionSoldOut && leadTime ? `delivery in ${leadTime}` : '',
     ]
         .filter(Boolean)
         .join(' · ')
@@ -146,8 +160,6 @@ export default function ProductModal({
         }
         setTimeout(() => setShareNote(''), 2500);
     };
-    const stock = tracked ? Number(product.stock) : null;
-    const available = !tracked || stock > 0;
 
     const gallery = (activeDetail?.images?.length ? activeDetail.images : [product.image])
         .map(validateSafeImageUrl)
@@ -238,7 +250,7 @@ export default function ProductModal({
                         <ProductGallery
                             images={gallery}
                             alt={product.name}
-                            badge={available ? product.badge : 'Pre-order'}
+                            badge={soldOut ? 'Sold out' : product.badge}
                             jumpTo={galleryJump}
                         />
                     </div>
@@ -288,14 +300,18 @@ export default function ProductModal({
                                     </span>
                                 </>
                             )}
-                            {tracked && (
+                            {(tracked || selectionSoldOut) && (
                                 <span
                                     className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${
-                                        stock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                                        stock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-800'
                                     }`}
                                 >
                                     <Package className="w-3.5 h-3.5" aria-hidden="true" />
-                                    {stock > 0 ? `${stock} in stock` : 'Available to pre-order'}
+                                    {stock > 0
+                                        ? `${stock} in stock`
+                                        : isColourSoldOut(product, selections.color)
+                                          ? `${selections.color} sold out`
+                                          : 'Sold out'}
                                 </span>
                             )}
                         </div>
@@ -329,17 +345,20 @@ export default function ProductModal({
                                                 <span className="text-bronze-deep">{selections.color}</span>
                                             </legend>
                                             <div className="flex flex-wrap gap-2">
-                                                {choiceItems.map((color) => (
+                                                {choiceItems.map((color) => {
+                                                    const colourSoldOut = isColourSoldOut(product, color);
+                                                    return (
                                                     <button
                                                         key={color}
                                                         type="button"
                                                         aria-pressed={selections.color === color}
+                                                        aria-label={colourSoldOut ? `${color}, sold out` : undefined}
                                                         onClick={() => chooseColour(color)}
                                                         className={`min-h-11 pl-2.5 pr-4 rounded-full text-sm border flex items-center gap-2 transition ${
                                                             selections.color === color
                                                                 ? 'border-ink bg-ink text-white font-semibold'
                                                                 : 'border-stone-300 bg-white text-stone-700 hover:border-bronze'
-                                                        }`}
+                                                        } ${colourSoldOut ? 'opacity-70' : ''}`}
                                                     >
                                                         {selectableColors.length > 0 && (
                                                             <span
@@ -352,9 +371,15 @@ export default function ProductModal({
                                                                 }}
                                                             />
                                                         )}
-                                                        {color}
+                                                        <span className={colourSoldOut ? 'line-through' : ''}>{color}</span>
+                                                        {colourSoldOut && (
+                                                            <span className="text-[11px] font-semibold uppercase tracking-wide">
+                                                                Sold out
+                                                            </span>
+                                                        )}
                                                     </button>
-                                                ))}
+                                                    );
+                                                })}
                                             </div>
                                             {activeDetail &&
                                                 choiceItems.length > 1 &&
@@ -554,14 +579,26 @@ export default function ProductModal({
                                 {addError}
                             </p>
                         )}
-                        <button
-                            type="button"
-                            onClick={handleAdd}
-                            disabled={waitingForOptions || Boolean(loadError)}
-                            className="press w-full sm:w-auto sm:min-w-[260px] min-h-14 px-6 sm:px-8 whitespace-nowrap rounded-full bg-ink hover:bg-bronze-strong disabled:bg-stone-300 text-white font-semibold text-base shadow-md"
-                        >
-                            {available ? 'Add to basket' : 'Pre-order'}
-                        </button>
+                        {selectionSoldOut ? (
+                            <a
+                                href={whatsAppLink(siteSettings, soldOutEnquiryMessage(product, selections))}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="press w-full sm:w-auto sm:min-w-[260px] min-h-14 px-6 sm:px-8 whitespace-nowrap rounded-full bg-ink hover:bg-bronze-strong text-white font-semibold text-base shadow-md flex items-center justify-center gap-2"
+                            >
+                                <MessageCircle className="w-5 h-5" aria-hidden="true" />
+                                Sold out · Enquire
+                            </a>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={handleAdd}
+                                disabled={waitingForOptions || Boolean(loadError)}
+                                className="press w-full sm:w-auto sm:min-w-[260px] min-h-14 px-6 sm:px-8 whitespace-nowrap rounded-full bg-ink hover:bg-bronze-strong disabled:bg-stone-300 text-white font-semibold text-base shadow-md"
+                            >
+                                Add to basket
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>

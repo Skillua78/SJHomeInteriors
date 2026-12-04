@@ -13,6 +13,7 @@ import {
     resolveAssemblyFeePence,
     fromPence,
 } from '../shared/pricing.js';
+import { cleanColorStock, colourJsonPath, isSelectionSoldOut } from '../shared/stock.js';
 
 export const ONLINE_METHODS = ['card', 'klarna'];
 export const OFFLINE_METHODS = ['cod', 'showroom', 'bacs'];
@@ -98,7 +99,7 @@ export async function quoteBasket(env, rawItems, defaultFeePence) {
 
     const [{ results: products }, optionsByProduct] = await Promise.all([
         env.DB.prepare(
-            `SELECT id, name, price, delivery_fee_pence FROM products
+            `SELECT id, name, price, delivery_fee_pence, stock, color_stock_json FROM products
              WHERE deleted_at IS NULL AND is_hidden = 0 AND id IN (${ids.map(() => '?').join(',')})`
         )
             .bind(...ids)
@@ -114,6 +115,21 @@ export async function quoteBasket(env, rawItems, defaultFeePence) {
                 code: 'ITEM_UNAVAILABLE',
                 productId: item.id,
             });
+        }
+        let colorStock = {};
+        try {
+            colorStock = cleanColorStock(JSON.parse(product.color_stock_json || '{}'));
+        } catch {
+            colorStock = {};
+        }
+        const stockView = { stock: product.stock === null ? null : Number(product.stock), colorStock };
+        if (isSelectionSoldOut(stockView, item.selections.color)) {
+            const which = colorStock[item.selections.color] === 0 ? ` in ${item.selections.color}` : '';
+            throw new HttpError(
+                409,
+                `${product.name}${which} is sold out. Please remove it from your basket, or contact us about it.`,
+                { code: 'ITEM_UNAVAILABLE', productId: item.id }
+            );
         }
         const priced = priceSelection(
             Math.round(Number(product.price) * 100),
@@ -140,16 +156,42 @@ export async function quoteBasket(env, rawItems, defaultFeePence) {
     return lines;
 }
 
-function stockStatements(env, lines, guardSql = '', guardBinds = []) {
+/**
+ * Move tracked counts by `sign * qty` (-1 takes stock, +1 puts it back), never below 0.
+ * The product count changes once per product; a colour count only when that colour is tracked.
+ */
+export function stockStatements(env, lines, guardSql = '', guardBinds = [], sign = -1) {
     const qtyById = new Map();
-    for (const line of lines) qtyById.set(line.id, (qtyById.get(line.id) || 0) + line.qty);
+    const qtyByColour = new Map(); // "id\u0000colour" -> qty
+    for (const line of lines) {
+        const qty = Math.max(0, Math.floor(Number(line.qty) || 0));
+        if (!line.id || !qty) continue;
+        qtyById.set(line.id, (qtyById.get(line.id) || 0) + qty);
+        const colour = line.selections?.color;
+        if (colour && colourJsonPath(colour)) {
+            const key = `${line.id}\u0000${colour}`;
+            qtyByColour.set(key, (qtyByColour.get(key) || 0) + qty);
+        }
+    }
 
-    return [...qtyById.entries()].map(([id, qty]) =>
+    const statements = [...qtyById.entries()].map(([id, qty]) =>
         env.DB.prepare(
-            `UPDATE products SET stock = MAX(0, stock - ?), updated_at = CURRENT_TIMESTAMP
+            `UPDATE products SET stock = MAX(0, stock + ?), updated_at = CURRENT_TIMESTAMP
              WHERE id = ? AND stock IS NOT NULL ${guardSql}`
-        ).bind(qty, id, ...guardBinds)
+        ).bind(sign * qty, id, ...guardBinds)
     );
+    for (const [key, qty] of qtyByColour) {
+        const [id, colour] = key.split('\u0000');
+        const path = colourJsonPath(colour);
+        statements.push(
+            env.DB.prepare(
+                `UPDATE products SET color_stock_json = json_set(color_stock_json, ?,
+                   MAX(0, json_extract(color_stock_json, ?) + ?))
+                 WHERE id = ? AND json_type(color_stock_json, ?) = 'integer' ${guardSql}`
+            ).bind(path, path, sign * qty, id, path, ...guardBinds)
+        );
+    }
+    return statements;
 }
 
 /** Persist a new order. Pay-later orders reserve stock in the same transaction. */
@@ -324,20 +366,8 @@ export async function deleteOrder(env, id, { restock = false } = {}) {
         } catch {
             lines = [];
         }
-        const qtyById = new Map();
-        for (const line of lines) {
-            const qty = Math.max(0, Math.floor(Number(line.qty) || 0));
-            if (line.id && qty) qtyById.set(line.id, (qtyById.get(line.id) || 0) + qty);
-        }
-        for (const [productId, qty] of qtyById) {
-            statements.push(
-                env.DB.prepare(
-                    `UPDATE products SET stock = stock + ?, updated_at = CURRENT_TIMESTAMP
-                     WHERE id = ? AND stock IS NOT NULL`
-                ).bind(qty, productId)
-            );
-            restocked += qty;
-        }
+        statements.push(...stockStatements(env, lines, '', [], +1));
+        for (const line of lines) restocked += Math.max(0, Math.floor(Number(line.qty) || 0));
     }
     await env.DB.batch(statements);
     return { ok: true, restocked };

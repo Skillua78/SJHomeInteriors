@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { getCategoryVariationConfig } from '../../../data/products';
 import { sanitizeText } from '../../../utils/security';
 import ColourPicker from './ColourPicker';
+import ColourStockBlock from './ColourStockBlock';
 import VariationBlock from './VariationBlock';
 import { formatDualDimension } from './dimensions';
 import { inputClass, primaryButtonClass } from '../adminUi';
@@ -139,6 +140,8 @@ export default function VariationsStep({ form, update, library, customColors, ma
                 customColors={customColors}
                 manageMode={manageMode}
             />
+
+            <ColourStockBlock form={form} update={update} />
 
             <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
                 <span>

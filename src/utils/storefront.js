@@ -98,3 +98,10 @@ export function pickSimilar(current, sameSub = [], sameCategory = [], limit = 4)
     }
     return out;
 }
+
+/** Pre-filled message asking about a sold-out product or colour. */
+export function soldOutEnquiryMessage(product, selections = {}) {
+    if (!product) return 'Hello S&J Home Interiors, I have a question about your furniture.';
+    const colour = selections.color ? ` in ${selections.color}` : '';
+    return `Hello S&J Home Interiors, the ${product.name}${colour} shows as sold out on your website. Will it be back in stock, or is there something similar you can recommend?`;
+}

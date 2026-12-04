@@ -3,6 +3,7 @@
  * title, description, canonical link, picture and schema.org Product data.
  * No Cloudflare APIs here - covered by tests/productPage.test.js.
  */
+import { isListingSoldOut } from '../shared/stock.js';
 import { SITE_ORIGIN, productUrl } from '../shared/site.js';
 
 function absolute(url) {
@@ -58,7 +59,7 @@ export function productPageMeta(product, options = []) {
             url,
             priceCurrency: 'GBP',
             price: (pence / 100).toFixed(2),
-            availability: `https://schema.org/${product.stock === 0 ? 'OutOfStock' : 'InStock'}`,
+            availability: `https://schema.org/${isListingSoldOut(product) ? 'OutOfStock' : 'InStock'}`,
             itemCondition: 'https://schema.org/NewCondition',
         };
     }

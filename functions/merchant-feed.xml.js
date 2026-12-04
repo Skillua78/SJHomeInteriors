@@ -7,6 +7,7 @@
  * Price = the cheapest way to buy the product: base price plus the cheapest option in each
  * option group the customer has to pick from (fabric, size, mattress, lift).
  */
+import { cleanColorStock, isListingSoldOut } from '../shared/stock.js';
 import { feedId } from '../shared/feedId.js';
 
 const xmlEscape = (s) =>
@@ -48,7 +49,7 @@ export async function onRequestGet({ request, env }) {
         const [products, options] = await env.DB.batch([
             env.DB.prepare(
                 `SELECT id, name, price, previous_price, description, category, subcategory, stock,
-                        image, images_json, colors_json
+                        image, images_json, colors_json, color_stock_json
                  FROM products
                  WHERE deleted_at IS NULL AND is_hidden = 0 AND price > 0
                    AND COALESCE(json_extract(variations_json, '$.priceNeedsReview'), 0) = 0
@@ -86,7 +87,11 @@ export async function onRequestGet({ request, env }) {
             const colors = parseJson(p.colors_json, [])
                 .map((c) => (typeof c === 'string' ? c : c?.name || ''))
                 .filter(Boolean);
-            const stock = p.stock === null || p.stock === undefined ? null : Number(p.stock);
+            const soldOut = isListingSoldOut({
+                stock: p.stock === null || p.stock === undefined ? null : Number(p.stock),
+                colors,
+                colorStock: cleanColorStock(parseJson(p.color_stock_json, {})),
+            });
             const description = String(p.description || p.name).replace(/\s+/g, ' ').trim().slice(0, 5000);
 
             items.push(
@@ -98,7 +103,7 @@ export async function onRequestGet({ request, env }) {
                     `<link>${xmlEscape(`${origin}/?product=${encodeURIComponent(p.id)}`)}</link>`,
                     tag('image_link', main),
                     ...extras.map((u) => tag('additional_image_link', u)),
-                    tag('availability', stock === 0 ? 'out_of_stock' : 'in_stock'),
+                    tag('availability', soldOut ? 'out_of_stock' : 'in_stock'),
                     tag('price', money(wasPence ?? salePence)),
                     wasPence ? tag('sale_price', money(salePence)) : '',
                     tag('condition', 'new'),

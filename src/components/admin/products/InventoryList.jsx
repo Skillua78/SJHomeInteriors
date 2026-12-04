@@ -7,6 +7,7 @@ import { formatGBP } from '../../../../shared/pricing.js';
 import { inputClass } from '../adminUi';
 import { STANDARD_DELIVERY } from '../../../../shared/delivery.js';
 import RefText from '../RefText';
+import { colourStockOf, stockChoices } from '../../../../shared/stock.js';
 
 const PAGE_SIZE = 30;
 
@@ -53,6 +54,7 @@ export default function InventoryList({
     onDuplicate,
     onDelete,
     onSetStock,
+    onSetColourStock,
     onSetHidden,
     onBulkSet,
 }) {
@@ -187,6 +189,19 @@ export default function InventoryList({
         onSetStock(product, next);
     };
 
+    const changeColourStock = (product, colour, next) => {
+        setItems((prev) =>
+            prev.map((p) => {
+                if (p.id !== product.id) return p;
+                const colorStock = { ...(p.colorStock || {}) };
+                if (next === null) delete colorStock[colour];
+                else colorStock[colour] = next;
+                return { ...p, colorStock };
+            })
+        );
+        onSetColourStock?.(product, colour, next);
+    };
+
     const toggleHidden = (product) => {
         const next = !product.isHidden;
         setItems((prev) => prev.map((p) => (p.id === product.id ? { ...p, isHidden: next } : p)));
@@ -289,6 +304,7 @@ export default function InventoryList({
                     <option value="All">All stock</option>
                     <option value="in_stock">In stock</option>
                     <option value="out_of_stock">Sold out (0)</option>
+                    <option value="colour_sold_out">Some colours sold out</option>
                     <option value="hidden">Stock not shown</option>
                 </select>
                 <select
@@ -475,6 +491,34 @@ export default function InventoryList({
                                     />
                                 </button>
                             </div>
+
+                            {onSetColourStock && stockChoices(p).length > 1 && (
+                                <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label={`Colour stock for ${p.name}`}>
+                                    <span className="text-[11px] font-semibold text-stone-600">Colours:</span>
+                                    {stockChoices(p).map((colour) => {
+                                        const count = colourStockOf(p, colour);
+                                        const soldOut = count === 0;
+                                        return (
+                                            <button
+                                                key={colour}
+                                                type="button"
+                                                aria-pressed={soldOut}
+                                                onClick={() => changeColourStock(p, colour, soldOut ? null : 0)}
+                                                title={soldOut ? `${colour} is sold out - click to put it back on sale` : `Mark ${colour} sold out`}
+                                                className={`px-2 py-1 rounded-lg text-[11px] font-semibold border ${
+                                                    soldOut
+                                                        ? 'bg-stone-800 text-white border-stone-800 line-through'
+                                                        : 'bg-white text-stone-700 border-stone-300 hover:border-ink'
+                                                }`}
+                                            >
+                                                {colour}
+                                                {count !== null && count > 0 ? ` (${count})` : ''}
+                                                {soldOut ? ' · sold out' : ''}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
 
                             <div className="flex items-center gap-1.5 flex-wrap">
                                 <button

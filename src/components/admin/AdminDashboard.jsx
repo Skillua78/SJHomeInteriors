@@ -252,6 +252,7 @@ export default function AdminDashboard({
                                 onDuplicate={(p) => openInEditor(p, true)}
                                 onDelete={catalog.deleteProduct}
                                 onSetStock={catalog.setStock}
+                                onSetColourStock={catalog.setColourStock}
                                 onSetHidden={catalog.setHidden}
                                 onBulkSet={catalog.bulkSet}
                             />

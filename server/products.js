@@ -13,11 +13,12 @@
 import { HttpError, cleanText } from './http.js';
 import { planImages, orphanOwnerMedia, reviveOwnerMedia } from './media.js';
 import { OPTION_GROUPS, isFacingChoice, toPence, fromPence, resolveAssemblyFeePence } from '../shared/pricing.js';
+import { cleanStockNumber, cleanColorStock } from '../shared/stock.js';
 
 const SUMMARY_COLUMNS = `id, name, price, previous_price, substr(description, 1, 240) AS description,
     category, subcategory, badge, stock, is_popular, is_trending, delivery, colors_json,
     image, image_count, fabric_count, size_count, option_count, dim_summary, delivery_fee_pence,
-    is_hidden, color_images_json, is_starred, admin_ref,
+    is_hidden, color_images_json, color_stock_json, is_starred, admin_ref,
     json_extract(variations_json, '$.priceNeedsReview') AS price_needs_review,
     (SELECT AVG(rating) FROM reviews WHERE reviews.product_id = products.id AND reviews.verified = 1) AS rating_avg,
     (SELECT COUNT(*) FROM reviews WHERE reviews.product_id = products.id AND reviews.verified = 1) AS rating_count`;
@@ -57,6 +58,7 @@ export function mapSummary(row, defaultFeePence, { admin = false } = {}) {
         subcategory: row.subcategory || '',
         badge: row.badge || '',
         stock: row.stock === null ? null : Number(row.stock),
+        colorStock: cleanColorStock(parseJson(row.color_stock_json, {})),
         isPopular: Boolean(row.is_popular),
         isTrending: Boolean(row.is_trending),
         delivery: row.delivery || '',
@@ -111,6 +113,12 @@ export async function listProducts(env, params, defaultFeePence) {
     if (params.stock === 'hidden') where.push('stock IS NULL');
     else if (params.stock === 'in_stock') where.push('stock > 0');
     else if (params.stock === 'out_of_stock') where.push('stock = 0');
+    // Some colours sold out (but the product itself is not at 0).
+    else if (params.stock === 'colour_sold_out') {
+        where.push(
+            "(stock IS NULL OR stock > 0) AND EXISTS (SELECT 1 FROM json_each(products.color_stock_json) WHERE json_each.value = 0)"
+        );
+    }
 
     if (params.q) {
         const like = `%${params.q.replace(/[\\%_]/g, '\\$&')}%`;
@@ -314,9 +322,7 @@ function buildFullProduct(row, optionRows, defaultFeePence, { admin = false } = 
 /* ---------- validation ---------- */
 
 function optionalStock(raw) {
-    if (raw === null || raw === undefined || raw === '') return null;
-    const n = parseInt(raw, 10);
-    return Number.isNaN(n) ? null : Math.min(1_000_000, Math.max(0, n));
+    return cleanStockNumber(raw);
 }
 
 function optionalMoney(raw, max = 1_000_000) {
@@ -445,6 +451,8 @@ export function validateProduct(body) {
         subcategory: cleanText(body.subcategory, 60),
         badge: cleanText(body.badge, 40),
         stock: optionalStock(body.stock),
+        // Only changed when the request includes it, so imports without it keep the old counts.
+        colorStock: body.colorStock === undefined ? undefined : body.colorStock,
         isPopular: body.isPopular ? 1 : 0,
         isTrending: body.isTrending ? 1 : 0,
         isHidden: body.isHidden ? 1 : 0,
@@ -554,7 +562,26 @@ export async function saveProduct(env, id, p, { create }) {
         p.adminRef === undefined
             ? []
             : [env.DB.prepare('UPDATE products SET admin_ref = ? WHERE id = ?').bind(p.adminRef, id)];
-    await env.DB.batch([...statements, upsert, ...optionStatements(env, id, p.options), ...refUpdate]);
+    // Colour counts: replaced when sent; otherwise only counts for colours that were removed are dropped.
+    const colourStockUpdate =
+        p.colorStock === undefined
+            ? env.DB.prepare(
+                  `UPDATE products SET color_stock_json = COALESCE((
+                     SELECT json_group_object(key, value) FROM json_each(products.color_stock_json)
+                     WHERE key IN (SELECT value FROM json_each(?))
+                   ), '{}') WHERE id = ?`
+              ).bind(JSON.stringify(p.colors), id)
+            : env.DB.prepare('UPDATE products SET color_stock_json = ? WHERE id = ?').bind(
+                  JSON.stringify(cleanColorStock(p.colorStock, p.colors)),
+                  id
+              );
+    await env.DB.batch([
+        ...statements,
+        upsert,
+        ...optionStatements(env, id, p.options),
+        ...refUpdate,
+        colourStockUpdate,
+    ]);
 }
 
 /** Soft delete so the admin "undo" can restore the product with its photos and options. */

@@ -5,6 +5,7 @@
 import { STANDARD_DELIVERY } from '../../../../shared/delivery.js';
 import { sanitizeText, validateSafeImageUrl } from '../../../utils/security';
 import { isFinishLabel } from '../../../utils/colors';
+import { cleanStockNumber } from '../../../../shared/stock.js';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const OPTION_FIELDS = ['fabrics', 'sizes', 'mattresses', 'liftOptions'];
@@ -84,7 +85,7 @@ Categories and colours
 
 Other fields
 12. "images": up to 10 direct https links to the product's photos (the image files themselves, ending in .jpg, .jpeg, .png or .webp - not the web page). Take them from links in the notes, or, if you were given a product page link and can open it, from that page's product gallery, largest size first. Only use photos we are allowed to use (our own or our supplier's). Leave [] if there are none.
-13. Omit "stock" and "badge" unless the notes state them. Omit "delivery" too unless the notes give a different lead time: the shop then uses its standard "2–14 days".
+13. Omit "stock", "colorStock" and "badge" unless the notes state them. "colorStock" gives stock per colour, e.g. { "Cream": 0, "Grey": 3 }; 0 means that colour is sold out. Omit "delivery" too unless the notes give a different lead time: the shop then uses its standard "2–14 days".
 14. If an object already has an "id" (from our own export), keep it exactly as it is - that is how we update the existing product instead of creating a copy.
 15. "adminRef" (only our staff see it): ALWAYS fill this in with where the product came from - the full https link of the page the details or photos came from, plus the supplier name and supplier product code / SKU if known, e.g. "Supplier: Acme Beds, code AB-1042, https://example.com/products/ab-1042". If an existing "adminRef" is present, keep it and add any new source to it.
 
@@ -269,6 +270,15 @@ export function normaliseImportedProduct(raw, known = {}, options = {}) {
     const id = sanitizeText(String(raw.id ?? ''), 100);
 
     const stock = raw.stock === null || raw.stock === undefined || raw.stock === '' ? null : parseInt(raw.stock, 10);
+    // Stock per colour, only when the file gives it (otherwise the shop keeps its current counts).
+    const colorStock =
+        raw.colorStock && typeof raw.colorStock === 'object' && !Array.isArray(raw.colorStock)
+            ? Object.fromEntries(
+                  Object.entries(raw.colorStock)
+                      .map(([c, n]) => [canonical(sanitizeText(String(c), 35), known.colours || []), cleanStockNumber(n)])
+                      .filter(([c, n]) => colours.includes(c) && n !== null)
+              )
+            : undefined;
 
     return {
         ok: true,
@@ -290,6 +300,7 @@ export function normaliseImportedProduct(raw, known = {}, options = {}) {
             subcategory: sanitizeText(String(raw.subcategory ?? ''), 40),
             badge: sanitizeText(String(raw.badge ?? ''), 40),
             stock: Number.isInteger(stock) && stock >= 0 ? stock : null,
+            ...(colorStock ? { colorStock } : {}),
             isPopular: Boolean(raw.isPopular ?? raw.is_popular),
             isTrending: Boolean(raw.isTrending ?? raw.is_trending),
             delivery: sanitizeText(String(raw.delivery ?? STANDARD_DELIVERY), 60),
@@ -398,6 +409,7 @@ export function productToImportJson(product) {
         colors: product.colors || [],
         badge: product.badge || '',
         stock: product.stock ?? null,
+        colorStock: product.colorStock || {},
         delivery: product.delivery || '',
         isPopular: Boolean(product.isPopular),
         isTrending: Boolean(product.isTrending),
@@ -454,6 +466,7 @@ export function buildInventoryCsv(products) {
         'Price (GBP)',
         'Was price (GBP)',
         'Stock',
+        'Sold-out colours',
         'On website',
         'Price to check',
         'Colours',
@@ -481,6 +494,10 @@ export function buildInventoryCsv(products) {
             money(p.price),
             p.previousPrice > p.price ? money(p.previousPrice) : '',
             p.stock === null || p.stock === undefined ? 'Not tracked' : p.stock,
+            Object.entries(p.colorStock || {})
+                .filter(([, n]) => n === 0)
+                .map(([c]) => c)
+                .join(', '),
             p.isHidden ? 'Hidden' : 'Yes',
             p.priceNeedsReview ? 'Yes' : '',
             (p.colors || []).join(', '),

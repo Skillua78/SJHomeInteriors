@@ -4,6 +4,13 @@ import { sizedImage } from '../utils/security';
 import { resolveColorHex, splitColorsAndFinishes } from '../utils/colors';
 import { formatGBP } from '../../shared/pricing.js';
 import StarRating from './ui/StarRating';
+import {
+    colourStockOf,
+    firstAvailableChoice,
+    isColourSoldOut,
+    isEntirelySoldOut,
+    isSelectionSoldOut,
+} from '../../shared/stock.js';
 
 const FALLBACK_IMAGE =
     'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1000&q=85';
@@ -29,15 +36,18 @@ export default function ProductCard({
         () => splitColorsAndFinishes(product.colors),
         [product.colors]
     );
-    const defaultChoice = colors[0] || selectableFinishes[0] || '';
-    const [selectedColor, setSelectedColor] = useState(defaultChoice);
+    const choices = colors.length > 0 ? colors : selectableFinishes;
+    const [selectedColor, setSelectedColor] = useState(() => firstAvailableChoice(product, choices));
 
     const colourPhoto = sizedImage(product.colorImages?.[selectedColor] || '', 800);
     const image = colourPhoto || sizedImage(product.image, 800) || FALLBACK_IMAGE;
-    const tracked = product.stock !== null && product.stock !== undefined;
-    const stock = tracked ? Number(product.stock) : null;
-    const available = !tracked || stock > 0;
-    const lowStock = tracked && stock > 0 && stock <= 3;
+    // 0 means sold out, for the whole product or for one colour.
+    const soldOut = isEntirelySoldOut(product, choices);
+    const selectionSoldOut = isSelectionSoldOut(product, selectedColor);
+    const colourCount = colourStockOf(product, selectedColor);
+    const tracked = colourCount !== null || (product.stock !== null && product.stock !== undefined);
+    const stock = colourCount !== null ? colourCount : tracked ? Number(product.stock) : null;
+    const lowStock = !selectionSoldOut && tracked && stock > 0 && stock <= 3;
 
     const wasPrice =
         product.previousPrice && Number(product.previousPrice) > Number(product.price)
@@ -61,7 +71,7 @@ export default function ProductCard({
     // At most two image badges so the photo stays the hero.
     const badges = [];
     if (product.isHidden) badges.push({ text: 'Hidden', className: 'bg-amber-300 text-ink' });
-    if (!available) badges.push({ text: 'Pre-order', className: 'bg-ink text-white' });
+    if (soldOut) badges.push({ text: 'Sold out', className: 'bg-ink text-white' });
     else if (product.badge) badges.push({ text: product.badge, className: 'bg-ink text-white' });
     if (saving >= 1) {
         badges.push(
@@ -166,25 +176,30 @@ export default function ProductCard({
                             <div className="flex items-center -ml-2.5" role="group" aria-label="Choose a colour">
                                 {colors.slice(0, MAX_SWATCHES).map((color) => {
                                     const selected = selectedColor === color;
+                                    const colourSoldOut = isColourSoldOut(product, color);
                                     return (
                                         <button
                                             key={color}
                                             type="button"
                                             onClick={() => setSelectedColor(color)}
-                                            aria-label={`${color} colour`}
+                                            aria-label={`${color} colour${colourSoldOut ? ', sold out' : ''}`}
                                             aria-pressed={selected}
-                                            title={color}
+                                            title={colourSoldOut ? `${color} - sold out` : color}
                                             className="w-11 h-11 flex items-center justify-center rounded-full"
                                         >
                                             <span
                                                 aria-hidden="true"
-                                                className={`w-6 h-6 rounded-full border transition ${
+                                                className={`relative w-6 h-6 rounded-full border overflow-hidden transition ${
                                                     selected
                                                         ? 'ring-2 ring-offset-2 ring-bronze border-stone-500'
                                                         : 'border-stone-300 hover:border-stone-500'
-                                                }`}
+                                                } ${colourSoldOut ? 'opacity-50' : ''}`}
                                                 style={{ backgroundColor: resolveColorHex(color, customColors) }}
-                                            />
+                                            >
+                                                {colourSoldOut && (
+                                                    <span className="absolute left-1/2 top-[-2px] bottom-[-2px] w-[2px] -translate-x-1/2 rotate-45 bg-stone-700" />
+                                                )}
+                                            </span>
                                         </button>
                                     );
                                 })}
@@ -238,6 +253,9 @@ export default function ProductCard({
                     {lowStock && (
                         <p className="text-xs font-semibold text-amber-800 mt-1.5">Only {stock} left in stock</p>
                     )}
+                    {selectionSoldOut && !soldOut && (
+                        <p className="text-xs font-semibold text-stone-700 mt-1.5">{selectedColor} is sold out</p>
+                    )}
 
                     <div className="flex gap-2 mt-4">
                         {requiresModal ? (
@@ -246,17 +264,27 @@ export default function ProductCard({
                                 onClick={open}
                                 className="press flex-1 min-h-12 px-4 rounded-full text-sm font-semibold bg-ink hover:bg-bronze-strong text-white"
                             >
-                                Choose options
+                                {soldOut ? 'Sold out · Enquire' : 'Choose options'}
                             </button>
                         ) : (
                             <>
-                                <button
-                                    type="button"
-                                    onClick={() => onAddToCart(product, { color: selectedColor })}
-                                    className="press flex-1 min-h-12 px-4 rounded-full text-sm font-semibold bg-ink hover:bg-bronze-strong text-white"
-                                >
-                                    {available ? 'Add to basket' : 'Pre-order'}
-                                </button>
+                                {selectionSoldOut ? (
+                                    <button
+                                        type="button"
+                                        onClick={open}
+                                        className="press flex-1 min-h-12 px-4 rounded-full text-sm font-semibold border border-ink text-ink hover:bg-ink hover:text-white"
+                                    >
+                                        Sold out · Enquire
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => onAddToCart(product, { color: selectedColor })}
+                                        className="press flex-1 min-h-12 px-4 rounded-full text-sm font-semibold bg-ink hover:bg-bronze-strong text-white"
+                                    >
+                                        Add to basket
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     onClick={open}

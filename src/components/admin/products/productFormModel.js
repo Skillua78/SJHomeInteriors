@@ -20,6 +20,8 @@ export function emptyForm() {
         category: '',
         subcategory: '',
         stock: '',
+        // { colour: '3' } - text per colour as typed; blank = not tracked, 0 = sold out.
+        colorStock: {},
         badge: '',
         delivery: STANDARD_DELIVERY,
         selectedColors: [],
@@ -71,6 +73,9 @@ export function productToForm(product, { duplicate = false } = {}) {
         category: product.category || '',
         subcategory: product.subcategory || '',
         stock: text(product.stock),
+        colorStock: Object.fromEntries(
+            Object.entries(product.colorStock || {}).map(([colour, n]) => [colour, text(n)])
+        ),
         badge: product.badge || '',
         delivery: product.delivery || '',
         selectedColors: [...(product.colors || [])],
@@ -182,6 +187,11 @@ export function formToPayload(form, editingId = null) {
         subcategory: form.subcategory || '',
         badge: sanitizeText(form.badge, 40),
         stock: optionalNumber(form.stock, { integer: true }),
+        colorStock: Object.fromEntries(
+            form.selectedColors
+                .map((colour) => [colour, optionalNumber(form.colorStock?.[colour], { integer: true })])
+                .filter(([, n]) => n !== null)
+        ),
         isPopular: Boolean(form.isPopular),
         isTrending: Boolean(form.isTrending),
         isHidden: Boolean(form.isHidden),

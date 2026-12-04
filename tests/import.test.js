@@ -218,9 +218,9 @@ describe('inventory spreadsheet export', () => {
         expect(lines).toHaveLength(3);
         expect(lines[0]).toMatch(/^ID,Reference,Name,Category/);
         expect(lines[1]).toBe(
-            'venice,BAY-4,"Venice ""Grand"" Sofa",Sofas,Corner,899.00,999.00,3,Yes,,"Grey, Navy",Plush,3 Seater,,50.00,2,L 220cm,,"Soft, deep seats"'
+            'venice,BAY-4,"Venice ""Grand"" Sofa",Sofas,Corner,899.00,999.00,3,,Yes,,"Grey, Navy",Plush,3 Seater,,50.00,2,L 220cm,,"Soft, deep seats"'
         );
         expect(lines[2]).toContain(`"'=HYPERLINK(""http://x"")"`);
-        expect(lines[2]).toContain('Not tracked,Hidden,Yes');
+        expect(lines[2]).toContain('Not tracked,,Hidden,Yes');
     });
 });

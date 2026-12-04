@@ -2,7 +2,8 @@
  * /api/products
  *   GET     public   paginated summaries: ?category=&subcategory=&q=&sort=&stock=&limit=&offset=
  *   POST    admin    create            (?action=restore&id= undoes a delete)
- *   PUT     admin    replace a product, or { id, stockOnly, stock }
+ *   PUT     admin    replace a product, or { id, stockOnly, stock },
+ *                    or { id, colorStockOnly, colorStock: { colour: count | null } }
  *   DELETE  admin    soft delete ?id=
  */
 import { HttpError, json, readJson, cleanText, intParam } from '../../server/http.js';
@@ -18,6 +19,7 @@ import {
     restoreProduct,
     slugId,
 } from '../../server/products.js';
+import { cleanStockNumber, cleanColorStock } from '../../shared/stock.js';
 
 // Product payloads may carry up to 10 freshly uploaded (client-compressed) photos.
 const MAX_PRODUCT_BODY = 16 * 1024 * 1024;
@@ -211,6 +213,34 @@ export async function onRequestPut({ request, env }) {
         return json({ success: true, id, stock });
     }
 
+    // { id, colorStockOnly: true, colorStock: { colour: count | null } }
+    // Sets or clears (null / '') the count for each colour named; other colours are left alone.
+    if (body.colorStockOnly) {
+        const row = await env.DB.prepare(
+            'SELECT colors_json, color_stock_json FROM products WHERE id = ? AND deleted_at IS NULL'
+        )
+            .bind(id)
+            .first();
+        if (!row) throw new HttpError(404, 'Product not found.');
+        const colours = parseJsonSafe(row.colors_json, []);
+        const current = cleanColorStock(parseJsonSafe(row.color_stock_json, {}), colours);
+        const changes = body.colorStock && typeof body.colorStock === 'object' ? body.colorStock : {};
+        for (const [colour, value] of Object.entries(changes)) {
+            if (!colours.includes(colour)) {
+                throw new HttpError(400, `"${cleanText(colour, 60)}" is not one of this product's colours.`);
+            }
+            const n = cleanStockNumber(value);
+            if (n === null) delete current[colour];
+            else current[colour] = n;
+        }
+        await env.DB.prepare(
+            'UPDATE products SET color_stock_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+        )
+            .bind(JSON.stringify(current), id)
+            .run();
+        return json({ success: true, id, colorStock: current });
+    }
+
     await saveProduct(env, id, validateProduct(body), { create: false });
     return json({ success: true, id });
 }
@@ -221,4 +251,13 @@ export async function onRequestDelete({ request, env }) {
     if (!id) throw new HttpError(400, 'Missing id query parameter.');
     await softDeleteProduct(env, id);
     return json({ success: true, deleted: id });
+}
+
+function parseJsonSafe(text, fallback) {
+    try {
+        const value = text ? JSON.parse(text) : fallback;
+        return value ?? fallback;
+    } catch {
+        return fallback;
+    }
 }

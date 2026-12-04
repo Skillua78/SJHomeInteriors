@@ -76,6 +76,27 @@ export function useAdminCatalog(onChanged) {
         [onChanged]
     );
 
+    /** One colour's count: a number, 0 = sold out, null = not tracked. */
+    const setColourStock = useCallback(
+        async (product, colour, count) => {
+            try {
+                await api.updateColourStock(product.id, { [colour]: count });
+                const previous = product.colorStock?.[colour];
+                pushUndo({
+                    type: 'colourStock',
+                    label: `${colour} stock on ${product.name}`,
+                    id: product.id,
+                    colour,
+                    previous: typeof previous === 'number' ? previous : null,
+                });
+            } catch (err) {
+                fail(err);
+                onChanged();
+            }
+        },
+        [onChanged]
+    );
+
     const setHidden = useCallback(
         async (product, hidden) => {
             try {
@@ -143,6 +164,7 @@ export function useAdminCatalog(onChanged) {
         if (!last) return;
         try {
             if (last.type === 'stock') await api.updateStock(last.id, last.previousStock);
+            if (last.type === 'colourStock') await api.updateColourStock(last.id, { [last.colour]: last.previous });
             if (last.type === 'hidden') await api.setProductHidden(last.id, last.previousHidden);
             if (last.type === 'update') await api.updateProduct(productToPayload(last.previous));
             if (last.type === 'delete') await api.restoreProduct(last.id);
@@ -161,6 +183,7 @@ export function useAdminCatalog(onChanged) {
         refresh: onChanged,
         deleteProduct,
         setStock,
+        setColourStock,
         setHidden,
         bulkSet,
         undo,

@@ -7,7 +7,7 @@
  * /migrations for anyone who prefers to apply it with wrangler.
  */
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 const TABLES = [
     `CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
@@ -146,6 +146,8 @@ const COLUMNS = {
         is_starred: 'INTEGER NOT NULL DEFAULT 0',
         // Admin-only reference (supplier code, location, notes). Never sent to customers.
         admin_ref: "TEXT NOT NULL DEFAULT ''",
+        // { colour: count } for colours whose stock is tracked; 0 = that colour is sold out.
+        color_stock_json: "TEXT NOT NULL DEFAULT '{}'",
     },
     reviews: {
         schema_v: 'INTEGER NOT NULL DEFAULT 0',

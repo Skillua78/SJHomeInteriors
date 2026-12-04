@@ -131,6 +131,9 @@ export const api = {
     updateProduct: (product) => request('/api/products', { method: 'PUT', body: product }),
     updateStock: (id, stock) =>
         request('/api/products', { method: 'PUT', body: { id, stockOnly: true, stock } }),
+    /** @param colorStock { colour: count | null } - null clears that colour's count */
+    updateColourStock: (id, colorStock) =>
+        request('/api/products', { method: 'PUT', body: { id, colorStockOnly: true, colorStock } }),
     deleteProduct: (id) => request(`/api/products${query({ id })}`, { method: 'DELETE' }),
     restoreProduct: (id) =>
         request(`/api/products${query({ action: 'restore', id })}`, { method: 'POST', body: {} }),

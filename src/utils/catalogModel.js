@@ -10,6 +10,7 @@ import {
     fromPence,
     resolveAssemblyFeePence,
 } from '../../shared/pricing.js';
+import { isSelectionSoldOut, isColourSoldOut } from '../../shared/stock.js';
 
 export const MAX_QTY_PER_LINE = 20;
 
@@ -29,6 +30,14 @@ export function optionsFromVariations(variations) {
 
 /** Build a basket line for a product + chosen options. Returns { ok, line?, error? }. */
 export function buildCartLine(product, selections = {}) {
+    if (isSelectionSoldOut(product, selections.color)) {
+        return {
+            ok: false,
+            error: isColourSoldOut(product, selections.color)
+                ? `${selections.color} is sold out. Choose another colour, or ask us about it.`
+                : 'This item is sold out. Ask us about it and we will let you know when it is back.',
+        };
+    }
     const priced = priceSelection(
         toPence(product.price),
         optionsFromVariations(product.variations),
