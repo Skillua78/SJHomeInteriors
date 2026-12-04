@@ -570,6 +570,12 @@ export default function App() {
                                             {catalog.total} {catalog.total === 1 ? 'item' : 'items'}
                                         </span>
                                     )}
+                                    <ColourFilter
+                                        colours={catalog.colours}
+                                        value={activeColour}
+                                        onChange={setActiveColour}
+                                        customColors={siteSettings.customColors}
+                                    />
                                     <PillDropdown
                                         id="sort-select"
                                         label="Sort products"
@@ -621,13 +627,6 @@ export default function App() {
                                     </div>
                                 </div>
                             )}
-
-                            <ColourFilter
-                                colours={catalog.colours}
-                                value={activeColour}
-                                onChange={setActiveColour}
-                                customColors={siteSettings.customColors}
-                            />
 
                             {searchQuery.trim() && (
                                 <p className="mt-4 text-sm text-stone-600">
