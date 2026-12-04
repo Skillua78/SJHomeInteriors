@@ -7,6 +7,7 @@ import { DEFAULT_HOME_TEXT } from '../../../data/defaultSettings';
 import PromoExtras from './PromoExtras';
 import { deliveryPriceList, MAX_DELIVERY_BANDS } from '../../../../shared/delivery.js';
 import { formatGBP } from '../../../../shared/pricing.js';
+import { SORT_CHOICES, normaliseShopSorts } from '../../../../shared/sorts.js';
 
 const cardClass = 'p-5 rounded-2xl bg-cream border border-stone-200 space-y-4';
 
@@ -36,6 +37,38 @@ function Toggle({ label, checked, onChange, hint }) {
                 {hint && <span className="block text-xs text-stone-500">{hint}</span>}
             </span>
         </label>
+    );
+}
+
+/** Which sorts the shop's Sort menu offers. The first one ticked is the default. */
+function ShopSortSettings({ form, set }) {
+    const enabled = normaliseShopSorts(form.shopSorts);
+    const toggle = (value, on) => {
+        const next = on ? [...enabled, value] : enabled.filter((v) => v !== value);
+        if (next.length) set({ shopSorts: normaliseShopSorts(next) });
+    };
+    const defaultLabel = SORT_CHOICES.find((s) => s.value === enabled[0])?.label;
+    return (
+        <fieldset className="space-y-2">
+            <legend className={labelClass}>Sort options customers can choose</legend>
+            <p className="text-xs text-stone-500 -mt-1">
+                The shop opens sorted by the first one ticked (now: <strong>{defaultLabel}</strong>). At least one must stay on.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
+                {SORT_CHOICES.map((choice) => {
+                    const on = enabled.includes(choice.value);
+                    return (
+                        <Toggle
+                            key={choice.value}
+                            label={choice.label + (choice.value === enabled[0] ? ' (default)' : '')}
+                            checked={on}
+                            onChange={(v) => toggle(choice.value, v)}
+                            hint={choice.hint}
+                        />
+                    );
+                })}
+            </div>
+        </fieldset>
     );
 }
 
@@ -445,6 +478,7 @@ function HomepageSettings({ form, set }) {
                     placeholder="Explore Our Furniture"
                 />
             </div>
+            <ShopSortSettings form={form} set={set} />
             <TextField id="st-ann" label="Announcement bar" maxLength={200} value={form.announcementText} onChange={(v) => set({ announcementText: v })} />
             <TextField id="st-badge" label="Hero badge" maxLength={80} value={form.heroBadge} onChange={(v) => set({ heroBadge: v })} />
             <TextField id="st-title" label="Hero headline" maxLength={140} value={form.heroTitle} onChange={(v) => set({ heroTitle: v })} />

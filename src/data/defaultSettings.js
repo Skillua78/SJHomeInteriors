@@ -1,3 +1,4 @@
+import { DEFAULT_SHOP_SORTS } from '../../shared/sorts.js';
 /**
  * Built-in site settings. Used when running without the API, and by the admin
  * "Restore default home page text" button.
@@ -29,6 +30,7 @@ export const DEFAULT_SETTINGS = {
     catalogTitle: 'Explore Our Furniture',
     showAssemblyHighlight: true,
     showHomeReviews: true,
+    shopSorts: DEFAULT_SHOP_SORTS,
     assemblyTitle: 'Two-Person Delivery & Assembly',
     assemblySubtitle: 'Free local delivery · assembly available',
     defaultDeliveryFee: 50,

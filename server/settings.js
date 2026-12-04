@@ -4,6 +4,7 @@
 import { cleanText, HttpError } from './http.js';
 import { planImages } from './media.js';
 import { normaliseBands } from '../shared/delivery.js';
+import { DEFAULT_SHOP_SORTS, normaliseShopSorts } from '../shared/sorts.js';
 
 export const DEFAULT_SITE_SETTINGS = {
     phone: '07830 141250',
@@ -28,6 +29,8 @@ export const DEFAULT_SITE_SETTINGS = {
     catalogTitle: 'Explore Our Furniture',
     showAssemblyHighlight: true,
     showHomeReviews: true,
+    // Which sorts the shop's Sort menu offers (shared/sorts.js); the first is the default.
+    shopSorts: DEFAULT_SHOP_SORTS,
     assemblyTitle: 'Two-Person Delivery & Assembly',
     assemblySubtitle: 'Free local delivery · assembly available',
     // Delivery: free within freeDeliveryMiles of storePostcode, otherwise defaultDeliveryFee
@@ -284,6 +287,7 @@ export async function sanitizeSettings(env, body) {
         catalogTitle: text(body, 'catalogTitle', 100),
         showAssemblyHighlight: bool(body.showAssemblyHighlight, true),
         showHomeReviews: bool(body.showHomeReviews, true),
+        shopSorts: normaliseShopSorts(body.shopSorts),
         assemblyTitle: text(body, 'assemblyTitle', 80),
         assemblySubtitle: text(body, 'assemblySubtitle', 80),
         defaultDeliveryFee: money(fee, DEFAULT_SITE_SETTINGS.defaultDeliveryFee),

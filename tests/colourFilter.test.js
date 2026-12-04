@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { ensureSchema } from '../server/schema.js';
 import { listProducts, colourFacets } from '../server/products.js';
 import { localListProducts } from '../src/utils/catalogModel.js';
+import { DEFAULT_SHOP_SORTS, normaliseShopSorts, shopSortOptions } from '../shared/sorts.js';
 
 /**
  * node:sqlite cannot reuse a numbered parameter (?1 twice) the way D1 can, so expand
@@ -52,8 +53,10 @@ const PRODUCTS = [
 ];
 
 let env;
+let rawDb;
 beforeAll(async () => {
     const db = new DatabaseSync(':memory:');
+    rawDb = db;
     env = { DB: fakeD1(db) };
     await ensureSchema(env);
     for (const [id, name, category, subcategory, colours, colourStock, hidden] of PRODUCTS) {
@@ -62,10 +65,27 @@ beforeAll(async () => {
              VALUES (?, ?, 999, ?, ?, ?, ?, ?)`
         ).run(id, name, category, subcategory, JSON.stringify(colours), JSON.stringify(colourStock), hidden);
     }
+    // Venice is on sale and popular; Jupiter is popular; Azzuro is sold out.
+    db.exec(`UPDATE products SET previous_price = 1299, is_popular = 1 WHERE id = 'venice';
+             UPDATE products SET is_popular = 1 WHERE id = 'jupiter';
+             UPDATE products SET stock = 0 WHERE id = 'azzuro';`);
 });
 
 const list = (params) => listProducts(env, { limit: 24, offset: 0, ...params }, 5000);
 const names = (colours) => colours.map((c) => `${c.name} ${c.count}`);
+
+describe('sort options setting', () => {
+    it('offers every sort except best sellers until the admin switches it on', () => {
+        expect(DEFAULT_SHOP_SORTS).not.toContain('bestsellers');
+        expect(shopSortOptions({}).map((o) => o.value)).toEqual(DEFAULT_SHOP_SORTS);
+        expect(shopSortOptions({ shopSorts: ['name', 'bestsellers', 'nonsense', 'name'] }).map((o) => o.value)).toEqual([
+            'bestsellers',
+            'name',
+        ]);
+        // Never empty.
+        expect(normaliseShopSorts([])).toEqual(DEFAULT_SHOP_SORTS);
+    });
+});
 
 describe('colour filter', () => {
     it('only offers colours from the chosen category, without finishes or sold-out colours', async () => {
@@ -88,6 +108,21 @@ describe('colour filter', () => {
         expect(everywhere.items.map((p) => p.id).sort()).toEqual(['azzuro', 'jupiter', 'oslo']);
     });
 
+    it('matches any of several colours', async () => {
+        const result = await list({ category: 'Sofas', colors: ['Beige', 'navy'] });
+        expect(result.items.map((p) => p.id).sort()).toEqual(['jupiter', 'venice']);
+        const withSearch = await list({ q: 'corner', sort: 'relevance', colors: ['Beige', 'Grey'] });
+        expect(withSearch.items.map((p) => p.id)).toEqual(['jupiter', 'azzuro']);
+    });
+
+    it('sorts by recommended, biggest savings and name', async () => {
+        const ids = async (sort) => (await list({ category: 'Sofas', sort })).items.map((p) => p.id);
+        expect(await ids('recommended')).toEqual(['venice', 'jupiter', 'azzuro']);
+        expect(await ids('discount')).toEqual(['venice', 'azzuro', 'jupiter']);
+        expect(await ids('name')).toEqual(['azzuro', 'jupiter', 'venice']);
+        expect(await ids('rating')).toHaveLength(3);
+    });
+
     it('does not match a colour that is sold out on that product', async () => {
         const cream = await list({ category: 'Sofas', color: 'Cream' });
         expect(cream.items).toEqual([]);
@@ -108,6 +143,29 @@ describe('colour filter', () => {
         const grey = await list({ q: 'corner', sort: 'relevance', color: 'grey' });
         expect(grey.items.map((p) => p.id)).toEqual(['jupiter', 'azzuro']);
         expect(names(grey.colours)).toEqual(['Grey 2', 'Beige 1']);
+    });
+
+    it('sorts best sellers by units sold in real orders', async () => {
+        const order = (id, items, status, payment) =>
+            `INSERT INTO orders (id, customer_name, customer_email, customer_phone, delivery_address, city, postcode,
+               items_json, total, status, payment_status)
+             VALUES ('${id}', 'A', 'a@b.co.uk', '1', '1 St', 'Maltby', 'S66 8JE', '${JSON.stringify(items)}', 1,
+               '${status}', '${payment}')`;
+        rawDb.exec(
+            [
+                order('o1', [{ id: 'venice', qty: 1 }], 'DISPATCHED', 'paid'),
+                order('o2', [{ id: 'jupiter', qty: 2 }, { id: 'venice', qty: 1 }], 'PENDING_DISPATCH', 'unpaid'),
+                order('o3', [{ id: 'jupiter', qty: 1 }], 'COMPLETED', 'paid'),
+                // Not counted: cancelled, and an online payment that never went through.
+                order('o4', [{ id: 'azzuro', qty: 9 }], 'CANCELLED', 'paid'),
+                order('o5', [{ id: 'azzuro', qty: 9 }], 'AWAITING_PAYMENT', 'pending'),
+            ].join(';')
+        );
+        const best = await list({ category: 'Sofas', sort: 'bestsellers' });
+        expect(best.items.map((p) => p.id)).toEqual(['jupiter', 'venice', 'azzuro']);
+        // Works with a search and colours too.
+        const grey = await list({ q: 'o', sort: 'bestsellers', colors: ['Grey'] });
+        expect(grey.items.map((p) => p.id)).toEqual(['jupiter', 'oslo', 'azzuro']);
     });
 
     it('only sends the colours with the first page', async () => {

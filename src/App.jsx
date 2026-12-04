@@ -11,6 +11,7 @@ import TrustBar from './components/TrustBar';
 import PromoBanner from './components/PromoBanner';
 import PromoFeature from './components/PromoFeature';
 import { promoState } from './utils/storefront';
+import { shopSortOptions } from '../shared/sorts.js';
 import { promoColours } from './utils/promoThemes';
 import WhatsAppButton from './components/WhatsAppButton';
 import CompareDrawer from './components/CompareDrawer';
@@ -43,11 +44,6 @@ const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 
 const MIN_MENU_PRODUCTS = 4;
 
-const SORT_OPTIONS = [
-    { value: 'featured', label: 'Newest first' },
-    { value: 'low', label: 'Price: low to high' },
-    { value: 'high', label: 'Price: high to low' },
-];
 
 const VISIBILITY_OPTIONS = [
     { value: 'visible', label: 'On website only' },
@@ -155,9 +151,9 @@ export default function App() {
 
     const [activeCategory, setActiveCategory] = useState('All');
     const [activeSubcategory, setActiveSubcategory] = useState('All');
-    const [activeColour, setActiveColour] = useState('All');
+    const [activeColours, setActiveColours] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
-    const [sortBy, setSortBy] = useState('featured');
+    const [sortBy, setSortBy] = useState('recommended');
 
     const [modalData, setModalData] = useState(null);
 
@@ -249,12 +245,16 @@ export default function App() {
     const [adminVisibility, setAdminVisibility] = useState('visible');
     const [adminView, setAdminView] = useState(null); // { tab, section } to open the dashboard on
 
+    // The Sort menu offers what the admin switched on; a choice that was switched off falls back to the first.
+    const sortOptions = useMemo(() => shopSortOptions(siteSettings), [siteSettings]);
+    const activeSort = sortOptions.some((o) => o.value === sortBy) ? sortBy : sortOptions[0].value;
+
     const catalog = useCatalog({
         category: activeCategory,
         subcategory: activeSubcategory,
-        color: activeColour,
+        colors: activeColours,
         search: searchQuery,
-        sort: sortBy,
+        sort: activeSort,
         visibility: currentUser?.role === 'admin' ? adminVisibility : 'visible',
     });
     const { cart, count: cartCount, addItem, updateQty, removeItem, clear: clearCart, repriceFromQuote } =
@@ -346,7 +346,7 @@ export default function App() {
     const handleSelectCategory = (category) => {
         setActiveCategory(category);
         setActiveSubcategory('All');
-        setActiveColour('All');
+        setActiveColours([]);
     };
 
     // While a promotion runs, sale items carry its badge (e.g. "Christmas Sale") in its colours.
@@ -361,7 +361,7 @@ export default function App() {
     const shopTheOffers = () => {
         navigate('home');
         handleSelectCategory('All');
-        setSortBy('featured');
+        setSortBy(sortOptions.some((o) => o.value === 'discount') ? 'discount' : sortOptions[0].value);
         setTimeout(scrollToCatalog, 50);
     };
 
@@ -573,15 +573,15 @@ export default function App() {
                                     )}
                                     <ColourFilter
                                         colours={catalog.colours}
-                                        value={activeColour}
-                                        onChange={setActiveColour}
+                                        value={activeColours}
+                                        onChange={setActiveColours}
                                         customColors={siteSettings.customColors}
                                     />
                                     <PillDropdown
                                         id="sort-select"
                                         label="Sort products"
-                                        value={sortBy}
-                                        options={SORT_OPTIONS}
+                                        value={activeSort}
+                                        options={sortOptions}
                                         onChange={setSortBy}
                                     />
                                 </div>
@@ -692,7 +692,7 @@ export default function App() {
                                                 isAdmin={isAdmin}
                                                 onEditProduct={handleEditProduct}
                                                 customColors={siteSettings.customColors}
-                                                preferredColor={activeColour === 'All' ? '' : activeColour}
+                                                preferredColors={activeColours}
                                                 promo={productPromo}
                                                 isCompared={compare.has(product.id)}
                                                 onToggleCompare={compare.toggle}

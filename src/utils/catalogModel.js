@@ -194,6 +194,25 @@ function summarise(product, defaultFeePounds) {
     };
 }
 
+const saving = (p) =>
+    Number(p.previousPrice) > Number(p.price) ? (Number(p.previousPrice) - Number(p.price)) / Number(p.previousPrice) : 0;
+const appeal = (p) =>
+    Number(Boolean(p.isPopular)) + Number(Boolean(p.isTrending)) + Number(saving(p) > 0) + Number(Boolean(p.badge));
+
+/** Same orders as the API's sorts (server/products.js), for the offline demo catalogue. */
+const LOCAL_SORTS = {
+    recommended: (a, b) =>
+        Number(a.stock === 0) - Number(b.stock === 0) || appeal(b) - appeal(a) || saving(b) - saving(a),
+    // No order history offline, so best sellers falls back to recommended.
+    get bestsellers() {
+        return this.recommended;
+    },
+    low: (a, b) => a.price - b.price,
+    high: (a, b) => b.price - a.price,
+    discount: (a, b) => saving(b) - saving(a) || a.price - b.price,
+    name: (a, b) => String(a.name).localeCompare(String(b.name), 'en', { sensitivity: 'base' }),
+};
+
 export function localListProducts(products, params = {}, defaultFeePounds = 50) {
     const q = (params.q || '').toLowerCase();
     let list = products.filter((p) => {
@@ -218,10 +237,15 @@ export function localListProducts(products, params = {}, defaultFeePounds = 50) 
     });
     // Same rules as the API: colours on offer before the colour filter, then the filter.
     const colours = localColourFacets(list);
-    if (params.color) {
-        const wanted = String(params.color).trim().toLowerCase();
+    const wanted = new Set(
+        String(params.color || '')
+            .split(',')
+            .map((c) => c.trim().toLowerCase())
+            .filter(Boolean)
+    );
+    if (wanted.size) {
         list = list.filter((p) =>
-            (p.colors || []).some((c) => String(c).trim().toLowerCase() === wanted && !isColourSoldOut(p, c))
+            (p.colors || []).some((c) => wanted.has(String(c).trim().toLowerCase()) && !isColourSoldOut(p, c))
         );
     }
     if (params.sort === 'relevance' && q) {
@@ -233,8 +257,8 @@ export function localListProducts(products, params = {}, defaultFeePounds = 50) 
         };
         list = [...list].sort((a, b) => rank(a) - rank(b));
     }
-    if (params.sort === 'low') list = [...list].sort((a, b) => a.price - b.price);
-    if (params.sort === 'high') list = [...list].sort((a, b) => b.price - a.price);
+    const sorter = LOCAL_SORTS[params.sort];
+    if (sorter) list = [...list].sort(sorter);
 
     const offset = params.offset || 0;
     const limit = params.limit || 24;

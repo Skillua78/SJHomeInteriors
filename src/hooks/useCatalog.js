@@ -26,7 +26,8 @@ export async function fetchProductDetail(id, { fresh = false } = {}) {
  * Server-driven catalogue: one page of product summaries at a time, filtered
  * and sorted by the API, plus category counts for navigation.
  */
-export function useCatalog({ category, subcategory, color = '', search, sort, visibility = 'visible' }) {
+export function useCatalog({ category, subcategory, colors = [], search, sort, visibility = 'visible' }) {
+    const colourKey = colors.join(',');
     const [items, setItems] = useState([]);
     const [total, setTotal] = useState(0);
     const [nextOffset, setNextOffset] = useState(null);
@@ -53,7 +54,7 @@ export function useCatalog({ category, subcategory, color = '', search, sort, vi
             const params = {
                 category,
                 subcategory,
-                color: color && color !== 'All' ? color : undefined,
+                color: colourKey || undefined,
                 q: debouncedSearch,
                 sort,
                 limit: PAGE_SIZE,
@@ -75,7 +76,7 @@ export function useCatalog({ category, subcategory, color = '', search, sort, vi
             }
             return localListProducts(initialProducts, params);
         },
-        [category, subcategory, color, debouncedSearch, sort, visibility]
+        [category, subcategory, colourKey, debouncedSearch, sort, visibility]
     );
 
     // First page whenever the filters change (or after refresh()).

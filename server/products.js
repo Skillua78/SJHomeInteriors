@@ -27,11 +27,33 @@ const SUMMARY_COLUMNS = `id, name, price, previous_price, substr(description, 1,
 // Customers only ever see products that are live and not hidden.
 const PUBLIC_FILTER = 'deleted_at IS NULL AND is_hidden = 0';
 
+const DISCOUNT = 'CASE WHEN previous_price > price AND previous_price > 0 THEN (previous_price - price) * 1.0 / previous_price ELSE 0 END';
+
 const SORTS = {
-    featured: 'created_at DESC, id',
+    // Recommended (the shop's default): sold-out products last, then products with the most
+    // going for them (on sale, popular, trending, a badge), biggest saving and most reviews first.
+    recommended: `CASE WHEN stock = 0 THEN 1 ELSE 0 END,
+        (is_popular + is_trending + CASE WHEN previous_price > price THEN 1 ELSE 0 END
+           + CASE WHEN badge != '' THEN 1 ELSE 0 END) DESC,
+        ${DISCOUNT} DESC, rating_count DESC, created_at DESC, id`,
+    featured: 'created_at DESC, id', // newest first
     low: 'price ASC, id',
     high: 'price DESC, id',
+    discount: `${DISCOUNT} DESC, price ASC, id`,
+    rating: 'rating_avg IS NULL, rating_avg DESC, rating_count DESC, created_at DESC, id',
+    name: 'name COLLATE NOCASE ASC, id',
 };
+// Best sellers: units sold in the last 12 months, then the Recommended order.
+SORTS.bestsellers = `COALESCE(sales.sold, 0) DESC, ${SORTS.recommended}`;
+
+/** Units sold per product (paid and pay-later orders that were not cancelled), joined for Best sellers. */
+const SALES_JOIN = `LEFT JOIN (
+    SELECT json_extract(li.value, '$.id') AS pid, SUM(CAST(json_extract(li.value, '$.qty') AS INTEGER)) AS sold
+    FROM orders AS o, json_each(o.items_json) AS li
+    WHERE o.status != 'CANCELLED' AND o.payment_status IN ('paid', 'unpaid')
+      AND o.created_at >= datetime('now', '-365 days')
+    GROUP BY pid
+  ) AS sales ON sales.pid = products.id`;
 
 function parseJson(text, fallback) {
     try {
@@ -143,10 +165,16 @@ export async function listProducts(env, params, defaultFeePence) {
     const baseWhereSql = where.join(' AND ');
     const baseBinds = [...binds];
 
-    if (params.color) {
+    // One or more colours: a product matches if it comes in any of them (and that colour is not sold out).
+    const colours = (Array.isArray(params.colors) ? params.colors : params.color ? [params.color] : [])
+        .map((c) => String(c || '').trim())
+        .filter(Boolean)
+        .slice(0, MAX_COLOUR_FILTERS);
+    if (colours.length) {
+        const slots = colours.map((_, i) => `lower(?${binds.length + 1 + i})`).join(', ');
         where.push(`EXISTS (SELECT 1 FROM json_each(products.colors_json) AS c
-                     WHERE c.type = 'text' AND lower(trim(c.value)) = lower(?${binds.length + 1}) AND ${NOT_SOLD_OUT_COLOUR})`);
-        binds.push(params.color);
+                     WHERE c.type = 'text' AND lower(trim(c.value)) IN (${slots}) AND ${NOT_SOLD_OUT_COLOUR})`);
+        binds.push(...colours);
     }
 
     // "Best match" for a search: names starting with it, then names containing it,
@@ -167,7 +195,8 @@ export async function listProducts(env, params, defaultFeePence) {
 
     const statements = [
         env.DB.prepare(
-            `SELECT ${SUMMARY_COLUMNS} FROM products WHERE ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`
+            `SELECT ${SUMMARY_COLUMNS} FROM products ${order.includes('sales.sold') ? SALES_JOIN : ''}
+             WHERE ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`
         ).bind(...binds, limit + 1, offset),
     ];
     // The total is only needed for the first page.
@@ -198,6 +227,8 @@ export async function listProducts(env, params, defaultFeePence) {
         colours: colourRows ? colourFacets(colourRows.results || []) : undefined,
     };
 }
+
+export const MAX_COLOUR_FILTERS = 12;
 
 /** A colour of the product that is not marked sold out (used inside json_each AS c). */
 const NOT_SOLD_OUT_COLOUR = `NOT EXISTS (SELECT 1 FROM json_each(products.color_stock_json) AS cs

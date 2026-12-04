@@ -31,7 +31,7 @@ export default function ProductCard({
     promo = null,
     isCompared = false,
     onToggleCompare,
-    preferredColor = '',
+    preferredColors = [],
 }) {
     const { colors, selectableFinishes, staticFinishes } = useMemo(
         () => splitColorsAndFinishes(product.colors),
@@ -39,9 +39,9 @@ export default function ProductCard({
     );
     const choices = colors.length > 0 ? colors : selectableFinishes;
     // When the shop is filtered by colour, show each product in that colour.
-    const preferredChoice = preferredColor
-        ? choices.find((c) => c.toLowerCase() === preferredColor.toLowerCase() && !isColourSoldOut(product, c))
-        : undefined;
+    const preferredChoice = preferredColors
+        .map((wanted) => choices.find((c) => c.toLowerCase() === wanted.toLowerCase() && !isColourSoldOut(product, c)))
+        .find(Boolean);
     const [selectedColor, setSelectedColor] = useState(() => preferredChoice || firstAvailableChoice(product, choices));
     useEffect(() => {
         if (preferredChoice) setSelectedColor(preferredChoice);
