@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Save, CheckCircle2, Upload, X, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Save, CheckCircle2, Upload, X, Loader2, Plus, Trash2, Crop, ArrowLeft, ArrowRight, GripVertical } from 'lucide-react';
+import CropPhoto from '../products/CropPhoto';
 import { validateSafeImageUrl } from '../../../utils/security';
 import { compressImageFiles } from '../../../utils/image';
 import { inputClass, labelClass, primaryButtonClass, sectionTitleClass } from '../adminUi';
@@ -499,10 +500,40 @@ function HomepageSettings({ form, set }) {
     );
 }
 
+// The slideshow fills a wide banner, so wide shapes come first.
+const SLIDE_SHAPES = [
+    { label: 'Wide 16:9', value: 16 / 9 },
+    { label: 'Extra wide 2:1', value: 2 },
+    { label: '4:3', value: 4 / 3 },
+];
+
 function HeroSlidesSettings({ form, set, onError }) {
     const [url, setUrl] = useState('');
     const [busy, setBusy] = useState(false);
+    const [cropIndex, setCropIndex] = useState(null);
+    const [dragFrom, setDragFrom] = useState(null);
+    const [dragOver, setDragOver] = useState(null);
     const slides = form.heroImages || [];
+
+    /** Move the slide at `from` to position `to`, shifting the others along. */
+    const moveTo = (from, to) => {
+        if (to < 0 || to >= slides.length || from === to) return;
+        const next = [...slides];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        set({ heroImages: next });
+    };
+
+    const endDrag = () => {
+        setDragFrom(null);
+        setDragOver(null);
+    };
+
+    const saveCrop = (dataUrl) => {
+        const idx = cropIndex;
+        setCropIndex(null);
+        set({ heroImages: slides.map((src, i) => (i === idx ? dataUrl : src)) });
+    };
 
     const addUrl = () => {
         const safe = validateSafeImageUrl(url);
@@ -553,21 +584,95 @@ function HeroSlidesSettings({ form, set, onError }) {
                     />
                 </label>
             </div>
-            <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {slides.length > 1 && (
+                <p className="text-xs text-stone-500 -mt-1">
+                    Drag photos to change the order (or use the arrows). The first photo shows first.
+                </p>
+            )}
+            <ul className="grid grid-cols-2 xl:grid-cols-3 gap-3">
                 {slides.map((src, idx) => (
-                    <li key={`${idx}-${src.slice(-24)}`} className="relative aspect-[4/3] rounded-xl overflow-hidden border border-stone-200 bg-stone-100">
-                        <img src={src} alt="" className="w-full h-full object-cover" />
-                        <button
-                            type="button"
-                            onClick={() => set({ heroImages: slides.filter((_, i) => i !== idx) })}
-                            aria-label={`Remove slide ${idx + 1}`}
-                            className="absolute top-1.5 right-1.5 p-1 rounded-full bg-red-600 text-white cursor-pointer"
-                        >
-                            <X className="w-3.5 h-3.5" />
-                        </button>
+                    <li
+                        key={`${idx}-${src.slice(-24)}`}
+                        draggable
+                        onDragStart={(e) => {
+                            setDragFrom(idx);
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', String(idx));
+                        }}
+                        onDragOver={(e) => {
+                            if (dragFrom === null) return;
+                            e.preventDefault();
+                            if (dragOver !== idx) setDragOver(idx);
+                        }}
+                        onDrop={(e) => {
+                            e.preventDefault();
+                            if (dragFrom !== null) moveTo(dragFrom, idx);
+                            endDrag();
+                        }}
+                        onDragEnd={endDrag}
+                        className={`group relative aspect-video rounded-xl overflow-hidden border bg-stone-100 cursor-grab active:cursor-grabbing transition ${
+                            dragFrom === idx ? 'opacity-40' : ''
+                        } ${dragOver === idx && dragFrom !== idx ? 'border-bronze ring-2 ring-bronze' : 'border-stone-200'}`}
+                    >
+                        <img src={src} alt="" draggable={false} className="w-full h-full object-cover pointer-events-none" />
+                        <span className="absolute top-1.5 left-1.5 h-6 px-1.5 rounded-md bg-black/70 text-white text-[11px] font-bold inline-flex items-center gap-0.5">
+                            <GripVertical className="w-3 h-3 opacity-70" aria-hidden="true" />
+                            {idx === 0 ? 'First' : idx + 1}
+                        </span>
+                        <div className="absolute top-1.5 right-1.5 flex gap-1">
+                            <button
+                                type="button"
+                                onClick={() => setCropIndex(idx)}
+                                aria-label={`Crop slide ${idx + 1}`}
+                                title="Crop"
+                                className="w-7 h-7 rounded-full bg-black/70 hover:bg-black text-white inline-flex items-center justify-center cursor-pointer"
+                            >
+                                <Crop className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => set({ heroImages: slides.filter((_, i) => i !== idx) })}
+                                aria-label={`Remove slide ${idx + 1}`}
+                                title="Remove"
+                                className="w-7 h-7 rounded-full bg-red-600 hover:bg-red-700 text-white inline-flex items-center justify-center cursor-pointer"
+                            >
+                                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                        </div>
+                        {slides.length > 1 && (
+                            <div className="absolute bottom-1.5 inset-x-1.5 flex justify-between">
+                                <button
+                                    type="button"
+                                    onClick={() => moveTo(idx, idx - 1)}
+                                    disabled={idx === 0}
+                                    aria-label={`Move slide ${idx + 1} earlier`}
+                                    className="w-7 h-7 rounded-full bg-black/70 hover:bg-black text-white inline-flex items-center justify-center cursor-pointer disabled:invisible"
+                                >
+                                    <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => moveTo(idx, idx + 1)}
+                                    disabled={idx === slides.length - 1}
+                                    aria-label={`Move slide ${idx + 1} later`}
+                                    className="w-7 h-7 rounded-full bg-black/70 hover:bg-black text-white inline-flex items-center justify-center cursor-pointer disabled:invisible"
+                                >
+                                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                            </div>
+                        )}
                     </li>
                 ))}
             </ul>
+            {cropIndex !== null && slides[cropIndex] && (
+                <CropPhoto
+                    src={slides[cropIndex]}
+                    aspects={SLIDE_SHAPES}
+                    maxSide={1800}
+                    onSave={saveCrop}
+                    onClose={() => setCropIndex(null)}
+                />
+            )}
         </section>
     );
 }

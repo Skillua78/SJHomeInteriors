@@ -34,8 +34,8 @@ async function loadImage(src) {
 }
 
 /** Cut out the chosen area, at most 1600px on its longest side, as a JPEG data URL. */
-function cropToDataUrl(img, area) {
-    const scale = Math.min(1, MAX_SIDE / Math.max(area.width, area.height));
+function cropToDataUrl(img, area, maxSide = MAX_SIDE) {
+    const scale = Math.min(1, maxSide / Math.max(area.width, area.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(area.width * scale);
     canvas.height = Math.round(area.height * scale);
@@ -46,13 +46,16 @@ function cropToDataUrl(img, area) {
     return canvas.toDataURL('image/jpeg', 0.86);
 }
 
-/** Crop window for one product photo. onSave(dataUrl) replaces the photo. */
-export default function CropPhoto({ src, onSave, onClose }) {
+/**
+ * Crop window for one photo. onSave(dataUrl) replaces the photo.
+ * aspects: the shapes offered (first is chosen at the start); maxSide: largest side of the result.
+ */
+export default function CropPhoto({ src, onSave, onClose, aspects = ASPECTS, maxSide = MAX_SIDE }) {
     const [loaded, setLoaded] = useState(null);
     const [error, setError] = useState('');
     const [crop, setCrop] = useState({ x: 0, y: 0 });
     const [zoom, setZoom] = useState(1);
-    const [aspect, setAspect] = useState(ASPECTS[0].value);
+    const [aspect, setAspect] = useState(aspects[0].value);
     const [area, setArea] = useState(null);
 
     useEffect(() => {
@@ -83,7 +86,7 @@ export default function CropPhoto({ src, onSave, onClose }) {
     const save = () => {
         if (!loaded || !area) return;
         try {
-            onSave(cropToDataUrl(loaded.img, area));
+            onSave(cropToDataUrl(loaded.img, area, maxSide));
         } catch {
             setError('This photo could not be cropped. Upload a copy of it instead.');
         }
@@ -124,7 +127,7 @@ export default function CropPhoto({ src, onSave, onClose }) {
                 <div className="p-4 space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-semibold text-stone-600">Shape:</span>
-                        {ASPECTS.map((a) => (
+                        {aspects.map((a) => (
                             <button
                                 key={a.label}
                                 type="button"
