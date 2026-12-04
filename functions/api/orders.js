@@ -15,6 +15,8 @@ import {
     salesSummary,
     deleteOrder,
 } from '../../server/orders.js';
+import { loadSettings } from '../../server/settings.js';
+import { later, notifyStatusChange } from '../../server/notify.js';
 
 export async function onRequestGet({ request, env }) {
     await requireAdmin(request, env);
@@ -49,7 +51,7 @@ export async function onRequestGet({ request, env }) {
     });
 }
 
-export async function onRequestPut({ request, env }) {
+export async function onRequestPut({ request, env, waitUntil }) {
     await requireAdmin(request, env);
     const body = await readJson(request);
 
@@ -62,10 +64,16 @@ export async function onRequestPut({ request, env }) {
     const status = cleanText(body.status, 30);
     if (!id || !ORDER_STATUSES.includes(status)) throw new HttpError(400, 'Invalid order update.');
 
+    const before = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
+    if (!before) throw new HttpError(404, 'Order not found.');
     const res = await env.DB.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?')
         .bind(status, new Date().toISOString(), id)
         .run();
     if (!res.meta?.changes) throw new HttpError(404, 'Order not found.');
+    // Tell the customer when it is dispatched / ready to collect, or completed (once per status).
+    if (before.status !== status) {
+        later(waitUntil, loadSettings(env).then((settings) => notifyStatusChange(env, before, status, settings)));
+    }
     return json({ success: true, id, status });
 }
 

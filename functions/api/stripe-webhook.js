@@ -15,8 +15,9 @@
 import { json } from '../../server/http.js';
 import { verifyStripeSignature } from '../../server/stripe.js';
 import { markOrderPaid, markOrderUnpaid } from '../../server/orders.js';
+import { later, notifyOrderPaid } from '../../server/notify.js';
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
     if (!env.STRIPE_WEBHOOK_SECRET) return json({ error: 'Webhook is not configured.' }, 503);
 
     const rawBody = await request.text();
@@ -51,6 +52,7 @@ export async function onRequestPost({ request, env }) {
                 paymentIntent: session.payment_intent,
             });
             if (!result.ok) console.error(`Could not fulfil order ${orderId}: ${result.reason}`);
+            else if (!result.already) later(waitUntil, notifyOrderPaid(env, orderId));
             break;
         }
         case 'checkout.session.async_payment_failed':

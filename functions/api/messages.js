@@ -8,10 +8,12 @@
 import { HttpError, json, readJson, cleanText, clientIp, intParam, randomId } from '../../server/http.js';
 import { requireAdmin } from '../../server/auth.js';
 import { rateLimit } from '../../server/rateLimit.js';
+import { loadSettings } from '../../server/settings.js';
+import { later, notifyEnquiry } from '../../server/notify.js';
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
     await rateLimit(env, `message:${clientIp(request)}`, 5, 3600);
     const body = await readJson(request, 16 * 1024);
 
@@ -29,11 +31,13 @@ export async function onRequestPost({ request, env }) {
     }
 
     const id = `msg_${randomId(10)}`;
+    const message = { id, kind, name, email, phone: cleanText(body.phone, 30), subject: cleanText(body.subject, 120), body: text };
     await env.DB.prepare(
         `INSERT INTO messages (id, kind, name, email, phone, subject, body) VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-        .bind(id, kind, name, email, cleanText(body.phone, 30), cleanText(body.subject, 120), text)
+        .bind(id, kind, name, email, message.phone, message.subject, text)
         .run();
+    later(waitUntil, loadSettings(env).then((settings) => notifyEnquiry(env, message, settings)));
 
     return json({ success: true }, 201);
 }

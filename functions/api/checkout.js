@@ -15,6 +15,7 @@ import { rateLimit } from '../../server/rateLimit.js';
 import { loadSettings, assemblyFeePence, paymentOptions, bankDetails } from '../../server/settings.js';
 import { deliveryCharge } from '../../server/delivery.js';
 import { createCheckoutSession, retrieveCheckoutSession } from '../../server/stripe.js';
+import { later, notifyOrderPlaced, notifyOrderPaid } from '../../server/notify.js';
 import {
     ONLINE_METHODS,
     validateCustomer,
@@ -67,7 +68,7 @@ function quoteResponse({ lines, totals, delivery, assemblyOfferPence }) {
     };
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
     const ip = clientIp(request);
     const isQuote = new URL(request.url).searchParams.get('action') === 'quote';
     await rateLimit(env, `${isQuote ? 'quote' : 'checkout'}:${ip}`, isQuote ? 60 : 12, 600);
@@ -134,6 +135,8 @@ export async function onRequestPost({ request, env }) {
 
     if (!ONLINE_METHODS.includes(paymentMethod)) {
         const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
+        const bank = paymentMethod === 'bacs' ? bankDetails(settings) : null;
+        later(waitUntil, notifyOrderPlaced(env, order, settings, { bank }));
         return json(
             {
                 success: true,
@@ -163,7 +166,7 @@ export async function onRequestPost({ request, env }) {
     return json({ success: true, orderId, redirectUrl: checkout.url }, 201);
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, waitUntil }) {
     const url = new URL(request.url);
     if (url.searchParams.get('action') === 'delivery') {
         await rateLimit(env, `quote:${clientIp(request)}`, 60, 600);
@@ -189,10 +192,11 @@ export async function onRequestGet({ request, env }) {
     if (order.payment_status === 'pending') {
         const session = await retrieveCheckoutSession(env, sessionId);
         if (session.payment_status === 'paid' && session.client_reference_id === order.id) {
-            await markOrderPaid(env, order.id, {
+            const paid = await markOrderPaid(env, order.id, {
                 amountTotal: session.amount_total,
                 paymentIntent: session.payment_intent,
             });
+            if (paid.ok && !paid.already) later(waitUntil, notifyOrderPaid(env, order.id));
         } else if (session.status === 'expired') {
             await markOrderUnpaid(env, order.id, 'expired');
         }
