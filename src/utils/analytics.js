@@ -2,7 +2,8 @@
  * Google Analytics (GA4) and Google Customer Reviews, loaded only after the visitor
  * accepts analytics cookies in the cookie banner. "Essential only" loads nothing.
  *
- * Purchases are sent as GA4 "purchase" events with item ids that match the
+ * The shopping journey is sent as GA4 ecommerce events (view_item, add_to_cart,
+ * begin_checkout, add_payment_info, purchase) with item ids that match the
  * Merchant Center feed, so Merchant Center can report sales per product.
  */
 import { feedId } from '../../shared/feedId.js';
@@ -119,6 +120,63 @@ export function trackPurchase(order) {
             price: item.qty ? Math.round((Number(item.lineTotal) / Number(item.qty)) * 100) / 100 : Number(item.lineTotal) || 0,
         })),
     });
+}
+
+/** Send one GA4 event, only for visitors who accepted analytics cookies. */
+function track(name, params) {
+    if (!hasAnalyticsConsent()) return;
+    loadAnalytics();
+    if (window.gtag) window.gtag('event', name, { currency: 'GBP', ...params });
+}
+
+const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+/** A basket line as a GA4 item. */
+function lineItem(line) {
+    return {
+        item_id: feedId(line.id),
+        item_name: line.name,
+        item_variant: line.label && line.label !== 'Standard' ? line.label : undefined,
+        price: money(line.unitPrice),
+        quantity: Number(line.qty) || 1,
+    };
+}
+
+const linesValue = (lines) => money(lines.reduce((sum, l) => sum + Number(l.unitPrice) * Number(l.qty || 1), 0));
+
+/** A customer opened a product. */
+export function trackViewItem(product) {
+    if (!product?.id) return;
+    track('view_item', {
+        value: money(product.price),
+        items: [
+            {
+                item_id: feedId(product.id),
+                item_name: product.name,
+                item_category: product.category || undefined,
+                item_category2: product.subcategory || undefined,
+                price: money(product.price),
+            },
+        ],
+    });
+}
+
+/** One of `line` (a basket line, qty = how many were added) went into the basket. */
+export function trackAddToCart(line) {
+    if (!line?.id) return;
+    track('add_to_cart', { value: linesValue([line]), items: [lineItem(line)] });
+}
+
+/** The customer started filling in the checkout form. */
+export function trackBeginCheckout(cart) {
+    if (!cart?.length) return;
+    track('begin_checkout', { value: linesValue(cart), items: cart.map(lineItem) });
+}
+
+/** The customer pressed the final "pay / place order" button with a valid form. */
+export function trackAddPaymentInfo(cart, paymentType) {
+    if (!cart?.length) return;
+    track('add_payment_info', { value: linesValue(cart), payment_type: paymentType || undefined, items: cart.map(lineItem) });
 }
 
 function isoDate(daysAhead) {

@@ -30,6 +30,7 @@ import FeedbackBar from './components/FeedbackBar';
 import CookieBanner from './components/CookieBanner';
 import LegalModals from './components/LegalModals';
 import Footer from './components/Footer';
+import { trackAddToCart } from './utils/analytics';
 import AdminEditButton from './components/admin/AdminEditButton';
 import {
     productIdFromUrl,
@@ -396,7 +397,10 @@ export default function App() {
 
     const handleAddToCart = (product, selections) => {
         const result = addItem(product, selections);
-        if (result.ok) setIsCartOpen(true);
+        if (result.ok) {
+            trackAddToCart(result.line);
+            setIsCartOpen(true);
+        }
         return result;
     };
 

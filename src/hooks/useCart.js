@@ -35,12 +35,12 @@ export function useCart() {
         }
     }, [cart]);
 
-    /** Returns { ok, error? } so callers can show why an item could not be added. */
+    /** Returns { ok, line?, error? } so callers can show why an item could not be added. */
     const addItem = useCallback((product, selections) => {
         const built = buildCartLine(product, selections);
         if (!built.ok) return built;
         setCart((prev) => addLine(prev, built.line));
-        return { ok: true };
+        return { ok: true, line: built.line };
     }, []);
 
     const updateQty = useCallback((key, delta) => setCart((prev) => changeQty(prev, key, delta)), []);

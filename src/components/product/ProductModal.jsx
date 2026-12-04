@@ -16,6 +16,7 @@ import SimilarProducts from '../SimilarProducts';
 import TrustBar from '../TrustBar';
 import DeliveryCheck from './DeliveryCheck';
 import { productLink } from '../../utils/productLink';
+import { trackViewItem } from '../../utils/analytics';
 import StarRating from '../ui/StarRating';
 import { whatsAppLink, productEnquiryMessage, soldOutEnquiryMessage } from '../../utils/storefront';
 import {
@@ -66,6 +67,7 @@ export default function ProductModal({
     useEffect(() => {
         if (!summary) return undefined;
         let cancelled = false;
+        trackViewItem(summary);
         setDetail(null);
         setLoadError('');
         setAddError('');

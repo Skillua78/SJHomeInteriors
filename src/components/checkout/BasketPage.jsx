@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { trackAddPaymentInfo, trackBeginCheckout } from '../../utils/analytics';
 import { ArrowLeft, ShoppingBag, Info } from 'lucide-react';
 import { api } from '../../utils/api';
 import { assemblyOffer, cartSaving, cartTotals } from '../../utils/catalogModel';
@@ -119,7 +120,13 @@ export default function BasketPage({
     );
     const itemCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
+    // Counts as starting checkout the first time the customer fills anything in.
+    const checkoutStarted = useRef(false);
     const setField = (field, value) => {
+        if (!checkoutStarted.current) {
+            checkoutStarted.current = true;
+            trackBeginCheckout(cart);
+        }
         setForm((prev) => ({ ...prev, [field]: value }));
         if (error) setError(null);
     };
@@ -136,6 +143,7 @@ export default function BasketPage({
 
         setSubmitting(true);
         setError(null);
+        trackAddPaymentInfo(cart, form.paymentMethod);
         try {
             const result = await api.checkout(
                 buildCheckoutRequest(form, cart, deliveryMethod, totals.totalPence)
