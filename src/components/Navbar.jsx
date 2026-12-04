@@ -15,6 +15,7 @@ export default function Navbar({
     onOpenStockManager,
     currentUser,
     availableCategories = [],
+    categoryFacets = [],
     notificationCount = 0,
 }) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -35,10 +36,27 @@ export default function Navbar({
         setTimeout(() => mobileSearchRef.current?.focus(), 40);
     };
 
-    const handleCategoryNav = (cat) => {
+    // Desktop: hovering (or focusing) a category shows its subcategories in a row underneath.
+    const [openCat, setOpenCat] = useState(null);
+    const closeTimer = useRef(null);
+    const subsFor = (cat) =>
+        cat === 'All' ? [] : categoryFacets.find((c) => c.name === cat)?.subcategories || [];
+    const showSubs = (cat) => {
+        clearTimeout(closeTimer.current);
+        setOpenCat(subsFor(cat).length ? cat : null);
+    };
+    const hideSubsSoon = () => {
+        clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(() => setOpenCat(null), 150);
+    };
+    useEffect(() => () => clearTimeout(closeTimer.current), []);
+    const openSubs = openCat ? subsFor(openCat) : [];
+
+    const handleCategoryNav = (cat, sub) => {
         setMobileMenuOpen(false);
+        setOpenCat(null);
         onNavigate('home');
-        onSelectCategory(cat);
+        onSelectCategory(cat, sub);
         setTimeout(() => {
             document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
         }, 50);
@@ -173,21 +191,46 @@ export default function Navbar({
                 {/* Desktop category bar: its own row, scrolls sideways if there are many departments */}
                 <nav
                     aria-label="Main navigation"
-                    className="hidden lg:block border-t border-stone-200/70 bg-white/60"
+                    className="hidden lg:block relative border-t border-stone-200/70 bg-white/60"
+                    onMouseEnter={() => clearTimeout(closeTimer.current)}
+                    onMouseLeave={hideSubsSoon}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Escape') setOpenCat(null);
+                    }}
+                    onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget)) setOpenCat(null);
+                    }}
                 >
                     <div className="max-w-7xl mx-auto px-8 h-11 flex items-center gap-x-6 overflow-x-auto text-xs font-semibold uppercase tracking-wider text-stone-700 whitespace-nowrap">
-                        {navCategories.map((cat) => (
-                            <button
-                                key={cat}
-                                type="button"
-                                onClick={() => handleCategoryNav(cat)}
-                                className="h-9 px-1.5 rounded-md flex items-center hover:text-bronze-deep focus-visible:-outline-offset-2 transition-colors shrink-0"
-                            >
-                                {cat === 'All' ? 'All furniture' : cat}
-                            </button>
-                        ))}
+                        {navCategories.map((cat) => {
+                            const hasSubs = subsFor(cat).length > 0;
+                            const isOpen = openCat === cat;
+                            return (
+                                <button
+                                    key={cat}
+                                    type="button"
+                                    onClick={() => handleCategoryNav(cat)}
+                                    onMouseEnter={() => showSubs(cat)}
+                                    onFocus={() => showSubs(cat)}
+                                    aria-expanded={hasSubs ? isOpen : undefined}
+                                    aria-controls={hasSubs ? 'nav-subcategories' : undefined}
+                                    className={`relative h-11 px-1.5 flex items-center hover:text-bronze-deep focus-visible:-outline-offset-2 transition-colors shrink-0 ${
+                                        isOpen ? 'text-bronze-deep' : ''
+                                    }`}
+                                >
+                                    {cat === 'All' ? 'All furniture' : cat}
+                                    <span
+                                        aria-hidden="true"
+                                        className={`absolute inset-x-1.5 bottom-0 h-0.5 rounded-full bg-bronze transition-opacity ${
+                                            isOpen ? 'opacity-100' : 'opacity-0'
+                                        }`}
+                                    />
+                                </button>
+                            );
+                        })}
                         <button
                             type="button"
+                            onMouseEnter={() => setOpenCat(null)}
                             onClick={() => onNavigate('contact')}
                             className={`h-9 px-1.5 rounded-md hover:text-bronze-deep focus-visible:-outline-offset-2 transition-colors flex items-center gap-1 shrink-0 ml-auto ${
                                 currentPage === 'contact' ? 'text-bronze-deep' : ''
@@ -196,6 +239,38 @@ export default function Navbar({
                             <MapPin className="w-3.5 h-3.5" aria-hidden="true" /> Visit our showroom
                         </button>
                     </div>
+
+                    {openCat && openSubs.length > 0 && (
+                        <div
+                            id="nav-subcategories"
+                            className="absolute inset-x-0 top-full bg-white border-y border-stone-200 shadow-lg"
+                        >
+                            <ul className="max-w-7xl mx-auto px-8 min-h-12 py-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 whitespace-nowrap text-sm">
+                                <li className="shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleCategoryNav(openCat)}
+                                        className="h-9 px-3 rounded-full font-semibold text-ink hover:bg-cream inline-flex items-center gap-1 transition-colors"
+                                    >
+                                        All {openCat.toLowerCase()}
+                                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                                    </button>
+                                </li>
+                                <li aria-hidden="true" className="w-px h-5 bg-stone-200 mx-1.5 shrink-0" />
+                                {openSubs.map((sub) => (
+                                    <li key={sub.name} className="shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCategoryNav(openCat, sub.name)}
+                                            className="h-9 px-3 rounded-full text-stone-700 hover:bg-cream hover:text-ink transition-colors"
+                                        >
+                                            {sub.name}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                 </nav>
 
                 {mobileMenuOpen && (

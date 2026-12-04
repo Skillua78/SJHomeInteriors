@@ -343,9 +343,9 @@ export default function App() {
         pushUrl({ view: page === 'home' || page === 'order' ? null : page, product: null });
     }, []);
 
-    const handleSelectCategory = (category) => {
+    const handleSelectCategory = (category, subcategory = 'All') => {
         setActiveCategory(category);
-        setActiveSubcategory('All');
+        setActiveSubcategory(typeof subcategory === 'string' ? subcategory : 'All');
         setActiveColours([]);
     };
 
@@ -505,6 +505,7 @@ export default function App() {
                 onOpenStockManager={openAdmin}
                 currentUser={currentUser}
                 availableCategories={menuCategories}
+                categoryFacets={catalog.facets.categories}
                 notificationCount={notifications?.total || 0}
             />
 
