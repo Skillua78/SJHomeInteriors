@@ -122,7 +122,7 @@ export default function PromoExtras({ form, set }) {
                 <legend className={labelClass}>Show the promotion</legend>
                 {[
                     ['promoShowTop', 'Strip across the top of every page'],
-                    ['promoShowHome', 'Large panel on the home page'],
+                    ['promoShowHome', 'Large panel on the home page (shown only when the top strip is off)'],
                     ['promoShowProducts', 'Badge on sale items (cards and product view)'],
                 ].map(([key, label]) => (
                     <label key={key} className="flex items-center gap-2 text-sm">

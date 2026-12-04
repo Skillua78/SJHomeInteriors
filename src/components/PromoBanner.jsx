@@ -14,7 +14,7 @@ export default function PromoBanner({ siteSettings, onShopNow, onAdminEdit, maxD
     const promo = usePromo(siteSettings, maxDiscountPercent);
     if (!promo || siteSettings.promoShowTop === false) return null;
 
-    const { parts, percent, colours, background, endsText } = promo;
+    const { parts, percent, colours, endsText } = promo;
     const units = parts
         ? [
               ['days', parts.days],
@@ -25,29 +25,29 @@ export default function PromoBanner({ siteSettings, onShopNow, onAdminEdit, maxD
         : [];
 
     return (
-        <section aria-label="Current offer" style={{ background, color: colours.text }}>
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-center">
-                <p className="flex items-center gap-2 text-sm font-semibold">
-                    <Tag className="w-4 h-4 shrink-0" style={{ color: colours.accent }} aria-hidden="true" />
-                    <span>{siteSettings.promoText}</span>
+        // A plain deep colour from the theme (no pattern or gradient) so it sits quietly with the shop colours.
+        <section aria-label="Current offer" style={{ background: colours.from, color: colours.text }}>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 sm:py-2 flex items-center justify-center gap-x-3 sm:gap-x-5 text-center">
+                <p className="flex items-center gap-2 text-[13px] sm:text-sm font-semibold min-w-0">
+                    <Tag className="hidden min-[400px]:block w-4 h-4 shrink-0" style={{ color: colours.accent }} aria-hidden="true" />
+                    <span className="truncate">{siteSettings.promoText}</span>
                     {percent > 0 && (
                         <span
                             className="px-2 py-0.5 rounded-full text-xs font-bold whitespace-nowrap"
                             style={{ background: colours.accent, color: colours.from }}
                         >
-                            Up to {percent}% off
+                            <span className="hidden min-[480px]:inline">Up to </span>
+                            {percent}% off
                         </span>
                     )}
                 </p>
 
-                <div className="flex items-center justify-center gap-3 sm:gap-5">
+                <div className="flex items-center justify-center gap-3 sm:gap-5 shrink-0">
                     {parts && (
                         <div className="flex items-center gap-2">
-                            <span className="text-xs opacity-80">Ends in</span>
+                            {/* Phones keep to one line: the countdown shows from tablet width up. */}
+                            <span className="hidden sm:inline text-xs opacity-80">Ends in</span>
                             {/* Visual countdown; screen readers get the end date once instead of every second. */}
-                            <span className="sm:hidden text-sm font-bold tabular-nums" aria-hidden="true">
-                                {parts.days}d {pad(parts.hours)}h {pad(parts.minutes)}m {pad(parts.seconds)}s
-                            </span>
                             <ol className="hidden sm:flex items-center gap-1" aria-hidden="true">
                                 {units.map(([label, value]) => (
                                     <li key={label} className="min-w-[2.75rem] px-1.5 py-0.5 rounded-md bg-black/25 leading-tight">
@@ -70,7 +70,10 @@ export default function PromoBanner({ siteSettings, onShopNow, onAdminEdit, maxD
                             className="press -my-1.5 min-h-11 px-4 rounded-full text-xs font-bold uppercase tracking-wider transition flex items-center"
                         >
                             <span className="px-3 py-1.5 -mx-3 rounded-full bg-black/40 hover:bg-black/60 whitespace-nowrap">
-                                {siteSettings.promoButtonText || 'Shop the offers'}
+                                <span className="min-[480px]:hidden">Shop now</span>
+                                <span className="hidden min-[480px]:inline">
+                                    {siteSettings.promoButtonText || 'Shop the offers'}
+                                </span>
                             </span>
                         </button>
                     )}

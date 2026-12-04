@@ -102,7 +102,9 @@ export default function ProductCard({
             aria-label={product.name}
             className="group bg-white rounded-3xl overflow-hidden border border-stone-200/80 shadow-[0_1px_2px_rgba(28,27,24,0.04)] hover:shadow-[0_18px_40px_-20px_rgba(28,27,24,0.35)] hover:-translate-y-0.5 hover:border-stone-300 transition duration-300 ease-out flex flex-col h-full"
         >
-            <div className="relative aspect-[5/4] overflow-hidden bg-[#FAF9F6]">
+            {/* The photo is multiplied onto a warm stone colour, so cut-outs on plain white take the
+                same soft backdrop as room photos and the grid looks even. */}
+            <div className="relative aspect-[5/4] overflow-hidden bg-[#F1EDE6]">
                 <button
                     type="button"
                     onClick={open}
@@ -115,7 +117,7 @@ export default function ProductCard({
                         alt={colourPhoto ? `${product.name} in ${selectedColor}` : product.name}
                         loading="lazy"
                         decoding="async"
-                        className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-700 ease-out"
+                        className="w-full h-full object-cover object-center mix-blend-multiply group-hover:scale-105 transition duration-700 ease-out"
                     />
                 </button>
 

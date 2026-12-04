@@ -523,7 +523,8 @@ export default function App() {
                             onAdminEdit={onAdminEdit}
                         />
                         <TrustBar siteSettings={siteSettings} ready={settingsReady} onAdminEdit={onAdminEdit} />
-                        {settingsReady && (
+                        {/* One sale message at a time: the large panel only when the top strip is switched off. */}
+                        {settingsReady && siteSettings.promoShowTop === false && (
                             <PromoFeature
                                 siteSettings={siteSettings}
                                 onShopNow={shopTheOffers}

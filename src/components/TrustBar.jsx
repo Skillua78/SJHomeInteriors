@@ -63,15 +63,16 @@ export default function TrustBar({ siteSettings, variant = 'band', ready = true,
                     />
                 </div>
             )}
+            {/* Phones: one row that scrolls sideways. Larger screens: a grid. */}
             <ul
-                className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 ${
+                className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 flex overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-4 sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 ${
                     ready ? '' : 'invisible'
                 }`}
             >
                 {items.map(({ icon: Icon, title, sub }) => (
                     <li
                         key={title}
-                        className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-3.5 p-3 sm:p-3.5 rounded-2xl bg-cream border border-stone-200/60"
+                        className="snap-start shrink-0 w-[78%] min-[480px]:w-[46%] sm:w-auto flex items-center gap-3 sm:gap-3.5 p-3 sm:p-3.5 rounded-2xl bg-cream border border-stone-200/60"
                     >
                         <span className="p-2 sm:p-2.5 rounded-xl bg-ink text-gold shrink-0">
                             <Icon className="w-5 h-5" aria-hidden="true" />

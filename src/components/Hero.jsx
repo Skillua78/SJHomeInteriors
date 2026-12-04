@@ -77,7 +77,7 @@ export default function Hero({ onNavigate, siteSettings, ready = true, onAdminEd
             onTouchEnd={onTouchEnd}
         >
             {/* Slideshow: a photo above the text on phones, behind the text on larger screens */}
-            <div className="relative h-56 min-[400px]:h-64 min-[480px]:h-80 -mb-px sm:mb-0 sm:absolute sm:inset-0 sm:h-auto -z-10 select-none overflow-hidden" aria-roledescription="carousel" aria-label="Showroom photos">
+            <div className="relative h-48 min-[400px]:h-56 min-[480px]:h-72 -mb-px sm:mb-0 sm:absolute sm:inset-0 sm:h-auto -z-10 select-none overflow-hidden" aria-roledescription="carousel" aria-label="Showroom photos">
                 {slides.map((imgUrl, idx) => {
                     const isActive = idx === active;
                     const panClass = idx % 2 === 0 ? 'animate-pan-right' : 'animate-pan-left';
@@ -102,10 +102,10 @@ export default function Hero({ onNavigate, siteSettings, ready = true, onAdminEd
                 <div className="hidden sm:block absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-ink/55 to-transparent" />
             </div>
 
-            <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-1 pb-10 sm:pt-40 lg:py-24 flex items-end lg:items-center">
+            <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-1 pb-6 sm:pt-40 sm:pb-10 lg:py-24 flex items-end lg:items-center">
                 <div
                     aria-busy={!ready}
-                    className={`max-w-xl space-y-4 sm:space-y-6 transition-opacity duration-300 ${
+                    className={`max-w-xl space-y-3 sm:space-y-6 transition-opacity duration-300 ${
                         ready ? 'opacity-100' : 'opacity-0'
                     }`}
                 >
@@ -130,17 +130,20 @@ export default function Hero({ onNavigate, siteSettings, ready = true, onAdminEd
                         {badgeText}
                     </p>
 
-                    <h1 className="font-serif text-[2rem] sm:text-5xl lg:text-[3.5rem] font-extrabold leading-[1.05] tracking-tight text-white text-balance">
+                    <h1 className="font-serif text-[1.75rem] min-[400px]:text-[2rem] sm:text-5xl lg:text-[3.5rem] font-extrabold leading-[1.05] tracking-tight text-white text-balance">
                         {titleText}
                     </h1>
 
-                    <p className="text-[15px] sm:text-lg text-white/85 leading-relaxed">{subtitleText}</p>
+                    {/* Phones get the first two lines so the furniture is reached sooner. */}
+                    <p className="text-[15px] sm:text-lg text-white/85 leading-relaxed line-clamp-2 sm:line-clamp-none">
+                        {subtitleText}
+                    </p>
 
-                    <div className="flex flex-col min-[420px]:flex-row min-[420px]:flex-wrap gap-3 pt-1">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3 pt-1">
                         <button
                             type="button"
                             onClick={() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })}
-                            className="press group/cta min-h-14 px-8 rounded-xl bg-gold hover:bg-white text-ink text-base font-bold flex items-center justify-center gap-2 shadow-lg shadow-black/25"
+                            className="press group/cta min-h-12 sm:min-h-14 px-3 sm:px-8 rounded-xl bg-gold hover:bg-white text-ink text-[15px] sm:text-base font-bold whitespace-nowrap flex items-center justify-center gap-2 shadow-lg shadow-black/25"
                         >
                             Shop the range
                             <ArrowRight
@@ -151,9 +154,11 @@ export default function Hero({ onNavigate, siteSettings, ready = true, onAdminEd
                         <button
                             type="button"
                             onClick={() => onNavigate('contact')}
-                            className="press min-h-14 px-7 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/30 text-white text-base font-semibold flex items-center justify-center gap-2"
+                            className="press min-h-12 sm:min-h-14 px-3 sm:px-7 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/30 text-white text-[15px] sm:text-base font-semibold whitespace-nowrap flex items-center justify-center gap-2"
                         >
-                            <MapPin className="w-4 h-4 text-gold" aria-hidden="true" /> Visit the showroom
+                            <MapPin className="w-4 h-4 text-gold" aria-hidden="true" />
+                            <span className="sm:hidden">Showroom</span>
+                            <span className="hidden sm:inline">Visit the showroom</span>
                         </button>
                     </div>
 
