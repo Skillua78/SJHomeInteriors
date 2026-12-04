@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Search, ShoppingBag, User, ShieldAlert, MapPin, Menu, X, ArrowRight } from 'lucide-react';
 import Logo from './Logo';
 import SiteSearch from './SiteSearch';
+import { categoryPath } from '../../shared/categoryPages.js';
+import { inAppClick } from '../utils/productLink';
 
 export default function Navbar({
     currentPage,
@@ -206,10 +208,10 @@ export default function Navbar({
                             const hasSubs = subsFor(cat).length > 0;
                             const isOpen = openCat === cat;
                             return (
-                                <button
+                                <a
                                     key={cat}
-                                    type="button"
-                                    onClick={() => handleCategoryNav(cat)}
+                                    href={categoryPath(cat)}
+                                    onClick={inAppClick(() => handleCategoryNav(cat))}
                                     onMouseEnter={() => showSubs(cat)}
                                     onFocus={() => showSubs(cat)}
                                     aria-expanded={hasSubs ? isOpen : undefined}
@@ -225,7 +227,7 @@ export default function Navbar({
                                             isOpen ? 'opacity-100' : 'opacity-0'
                                         }`}
                                     />
-                                </button>
+                                </a>
                             );
                         })}
                         <button
@@ -247,25 +249,25 @@ export default function Navbar({
                         >
                             <ul className="max-w-7xl mx-auto px-8 min-h-12 py-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 whitespace-nowrap text-sm">
                                 <li className="shrink-0">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleCategoryNav(openCat)}
+                                    <a
+                                        href={categoryPath(openCat)}
+                                        onClick={inAppClick(() => handleCategoryNav(openCat))}
                                         className="h-9 px-3 rounded-full font-semibold text-ink hover:bg-cream inline-flex items-center gap-1 transition-colors"
                                     >
                                         All {openCat.toLowerCase()}
                                         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                                    </button>
+                                    </a>
                                 </li>
                                 <li aria-hidden="true" className="w-px h-5 bg-stone-200 mx-1.5 shrink-0" />
                                 {openSubs.map((sub) => (
                                     <li key={sub.name} className="shrink-0">
-                                        <button
-                                            type="button"
-                                            onClick={() => handleCategoryNav(openCat, sub.name)}
-                                            className="h-9 px-3 rounded-full text-stone-700 hover:bg-cream hover:text-ink transition-colors"
+                                        <a
+                                            href={categoryPath(openCat, sub.name)}
+                                            onClick={inAppClick(() => handleCategoryNav(openCat, sub.name))}
+                                            className="h-9 px-3 rounded-full text-stone-700 hover:bg-cream hover:text-ink inline-flex items-center transition-colors"
                                         >
                                             {sub.name}
-                                        </button>
+                                        </a>
                                     </li>
                                 ))}
                             </ul>
@@ -286,26 +288,26 @@ export default function Navbar({
                         />
 
                         <div className="space-y-2 text-sm font-semibold">
-                            <button
-                                type="button"
-                                onClick={() => handleCategoryNav('All')}
+                            <a
+                                href="/"
+                                onClick={inAppClick(() => handleCategoryNav('All'))}
                                 className="w-full px-4 py-3 rounded-xl bg-ink hover:bg-bronze-strong text-white text-left flex items-center justify-between transition cursor-pointer"
                             >
                                 <span>All collections</span>
                                 <ArrowRight className="w-4 h-4 text-gold" aria-hidden="true" />
-                            </button>
+                            </a>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                 {availableCategories.map((cat) => (
-                                    <button
+                                    <a
                                         key={cat}
-                                        type="button"
-                                        onClick={() => handleCategoryNav(cat)}
-                                        className={`px-3.5 py-3 rounded-xl bg-cream hover:bg-ink hover:text-white text-left transition cursor-pointer ${
+                                        href={categoryPath(cat)}
+                                        onClick={inAppClick(() => handleCategoryNav(cat))}
+                                        className={`block px-3.5 py-3 rounded-xl bg-cream hover:bg-ink hover:text-white text-left transition cursor-pointer ${
                                             availableCategories.length % 2 === 1 ? 'last:col-span-2 sm:last:col-span-1' : ''
                                         }`}
                                     >
                                         {cat}
-                                    </button>
+                                    </a>
                                 ))}
                             </div>
                         </div>

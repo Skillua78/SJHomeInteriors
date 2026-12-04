@@ -4,6 +4,15 @@ import { validateSafeImageUrl } from '../utils/security';
 import { DEFAULT_HOME_TEXT } from '../data/defaultSettings';
 import AdminEditButton from './admin/AdminEditButton';
 
+// Showroom photos in /showroom have smaller WebP copies (scripts/showroom-webp.py), so
+// phones download a fraction of the full-size JPEG.
+const SHOWROOM_PHOTO = /^(?:https:\/\/sjhomeinteriors\.co\.uk)?\/showroom\/([\w-]+)\.jpg$/;
+function showroomSrcSet(url) {
+    const match = SHOWROOM_PHOTO.exec(url || '');
+    if (!match) return undefined;
+    return [800, 1200, 1600].map((w) => `/showroom/${match[1]}-${w}.webp ${w}w`).join(', ');
+}
+
 const FALLBACK_SLIDE =
     'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1600&q=85';
 const SLIDE_MS = 5500;
@@ -86,6 +95,8 @@ export default function Hero({ onNavigate, siteSettings, ready = true, onAdminEd
                         <img
                             key={imgUrl + idx}
                             src={imgUrl}
+                            srcSet={showroomSrcSet(imgUrl)}
+                            sizes={showroomSrcSet(imgUrl) ? '100vw' : undefined}
                             alt={isActive ? `S&J Home Interiors showroom, photo ${idx + 1} of ${count}` : ''}
                             aria-hidden={!isActive}
                             decoding="async"

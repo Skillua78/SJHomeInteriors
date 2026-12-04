@@ -1,5 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { sizedImage, validateSafeImageUrl } from '../utils/security';
+import { categoryPath } from '../../shared/categoryPages.js';
+import { inAppClick } from '../utils/productLink';
 
 const DEFAULT_CATEGORY_IMAGES = {
     Sofas: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80',
@@ -51,11 +53,11 @@ export default function CategoryGrid({ categories = [], customCategories = {}, o
                         DEFAULT_CATEGORY_IMAGES[cat.name] ||
                         FALLBACK;
                     return (
-                        <button
+                        <a
                             key={cat.name}
-                            type="button"
-                            onClick={() => onSelectCategory(cat.name)}
-                            className={`group relative ${
+                            href={categoryPath(cat.name)}
+                            onClick={inAppClick(() => onSelectCategory(cat.name))}
+                            className={`group block relative ${
                                 few ? 'aspect-[4/3]' : 'aspect-[4/5]'
                             } ${
                                 oddMobile
@@ -89,7 +91,7 @@ export default function CategoryGrid({ categories = [], customCategories = {}, o
                                     <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                                 </span>
                             </div>
-                        </button>
+                        </a>
                     );
                 })}
             </div>

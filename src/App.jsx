@@ -17,6 +17,8 @@ import WhatsAppButton from './components/WhatsAppButton';
 import CompareDrawer from './components/CompareDrawer';
 import { useCompare } from './hooks/useCompare';
 import CategoryGrid from './components/CategoryGrid';
+import CategoryIntro from './components/CategoryIntro';
+import { categoryPageText, categoryPath, categoryUrl, findCategoryPage, pathSlugs } from '../shared/categoryPages.js';
 import ProductCard from './components/ProductCard';
 import ColourFilter from './components/ColourFilter';
 import ProductModal from './components/product/ProductModal';
@@ -38,6 +40,9 @@ import {
     pushUrl,
     replaceUrl,
     setProductTitle,
+    routeFromPage,
+    setCategoryPath,
+    setCategoryHead,
 } from './utils/productLink';
 
 // The admin dashboard is only downloaded when an administrator opens it.
@@ -150,8 +155,13 @@ export default function App() {
         return viewFromUrl();
     });
 
-    const [activeCategory, setActiveCategory] = useState('All');
-    const [activeSubcategory, setActiveSubcategory] = useState('All');
+    // A category page (/sofas): the server says which category; without it (local
+    // development) the path is matched once the categories have loaded.
+    const [initialRoute] = useState(routeFromPage);
+    const [routePending, setRoutePending] = useState(() => !initialRoute && Boolean(pathSlugs(window.location.pathname)));
+    const [categoryLanding, setCategoryLanding] = useState(() => Boolean(initialRoute) || routePending);
+    const [activeCategory, setActiveCategory] = useState(initialRoute?.category || 'All');
+    const [activeSubcategory, setActiveSubcategory] = useState(initialRoute?.subcategory || 'All');
     const [activeColours, setActiveColours] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [sortBy, setSortBy] = useState('recommended');
@@ -393,6 +403,48 @@ export default function App() {
         [catalog.facets, activeCategory]
     );
 
+    /* ----- category pages (/sofas) ----- */
+
+    const facetsLoaded = catalog.facets.categories.length > 0;
+    const categoryPage = useMemo(
+        () =>
+            facetsLoaded
+                ? findCategoryPage(categoryPath(activeCategory, activeSubcategory), catalog.facets.categories)
+                : null,
+        [facetsLoaded, catalog.facets, activeCategory, activeSubcategory]
+    );
+    const categoryText = useMemo(
+        () => (categoryPage ? categoryPageText(categoryPage, { freeDeliveryMiles: siteSettings.freeDeliveryMiles }) : null),
+        [categoryPage, siteSettings.freeDeliveryMiles]
+    );
+
+    // Local development: match the path once the categories are known.
+    useEffect(() => {
+        if (!routePending || !facetsLoaded) return;
+        setRoutePending(false);
+        const page = findCategoryPage(window.location.pathname, catalog.facets.categories);
+        if (page) {
+            setActiveCategory(page.category);
+            setActiveSubcategory(page.subcategory);
+        } else {
+            setCategoryLanding(false);
+        }
+    }, [routePending, facetsLoaded, catalog.facets]);
+
+    // The address bar, tab title and canonical link follow the chosen category.
+    useEffect(() => {
+        if (routePending || !facetsLoaded) return;
+        if (categoryPage) setCategoryPath(categoryPage.category, categoryPage.subcategory);
+        else setCategoryPath('All');
+        setCategoryHead(
+            categoryPage && categoryText
+                ? { title: categoryText.title, url: categoryUrl(categoryPage.category, categoryPage.subcategory) }
+                : null,
+            currentPage
+        );
+        if (!categoryPage) setCategoryLanding(false);
+    }, [routePending, categoryPage, categoryText, facetsLoaded, currentPage]);
+
     /* ----- basket ----- */
 
     const handleAddToCart = (product, selections) => {
@@ -516,6 +568,18 @@ export default function App() {
             <main id="main" className="flex-1">
                 {currentPage === 'home' && (
                     <>
+                        {categoryLanding ? (
+                            <CategoryIntro
+                                page={categoryPage}
+                                text={categoryText}
+                                onSelectCategory={handleSelectCategory}
+                                onHome={() => {
+                                    handleSelectCategory('All');
+                                    window.scrollTo({ top: 0 });
+                                }}
+                            />
+                        ) : (
+                        <>
                         <Hero
                             onNavigate={navigate}
                             siteSettings={siteSettings}
@@ -540,6 +604,8 @@ export default function App() {
                                 scrollToCatalog();
                             }}
                         />
+                        </>
+                        )}
 
                         <section
                             id="catalog"

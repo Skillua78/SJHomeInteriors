@@ -2,6 +2,9 @@
  * GET /sitemap.xml - the home page plus a link for every product on the website
  * (hidden and deleted products are left out). Submit it in Google Search Console.
  */
+import { loadCategoryTree } from '../server/categoryPage.js';
+import { categoryUrl } from '../shared/categoryPages.js';
+
 const xmlEscape = (s) =>
     String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
 
@@ -12,6 +15,12 @@ export async function onRequestGet({ request, env }) {
         ...['privacy', 'terms', 'returns'].map((page) => ({ loc: `${origin}/${page}`, changefreq: 'yearly', priority: '0.3' })),
     ];
     try {
+        for (const category of await loadCategoryTree(env)) {
+            urls.push({ loc: categoryUrl(category.name), changefreq: 'weekly', priority: '0.9' });
+            for (const sub of category.subcategories) {
+                urls.push({ loc: categoryUrl(category.name, sub.name), changefreq: 'weekly', priority: '0.7' });
+            }
+        }
         const { results } = await env.DB.prepare(
             `SELECT id, COALESCE(updated_at, created_at) AS changed FROM products
              WHERE deleted_at IS NULL AND is_hidden = 0 ORDER BY created_at DESC LIMIT 5000`

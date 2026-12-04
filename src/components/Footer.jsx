@@ -5,6 +5,8 @@ import PaymentBadges from './ui/PaymentBadges';
 import { validateSafeHttpsUrl } from '../utils/security';
 import AdminEditButton from './admin/AdminEditButton';
 import { openCookieSettings } from '../utils/analytics';
+import { categoryPath } from '../../shared/categoryPages.js';
+import { inAppClick } from '../utils/productLink';
 
 export function formatWhatsAppHref(raw) {
     if (!raw) return '';
@@ -108,19 +110,19 @@ export default function Footer({
                         <ul className="text-sm">
                             {footerCategories.map((cat) => (
                                 <li key={cat}>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
+                                    <a
+                                        href={categoryPath(cat)}
+                                        onClick={inAppClick(() => {
                                             onSelectCategory(cat);
                                             onNavigate('home');
                                             setTimeout(() => {
                                                 document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
                                             }, 50);
-                                        }}
+                                        })}
                                         className="min-h-11 lg:min-h-9 min-w-11 flex items-center text-left hover:text-white transition-colors"
                                     >
                                         {cat}
-                                    </button>
+                                    </a>
                                 </li>
                             ))}
                         </ul>

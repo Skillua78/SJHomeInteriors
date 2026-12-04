@@ -16,6 +16,7 @@ import { useAdminCatalog } from './useAdminCatalog';
 import ProductEditor from './products/ProductEditor';
 import InventoryList from './products/InventoryList';
 import SettingsPanel from './settings/SettingsPanel';
+import RehostPhotosPanel from './products/RehostPhotosPanel';
 import ReviewsPanel from './reviews/ReviewsPanel';
 import OrdersPanel from './orders/OrdersPanel';
 import MessagesPanel from './messages/MessagesPanel';
@@ -235,6 +236,7 @@ export default function AdminDashboard({
                 <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
                     {tab === 'inventory' && (
                         <div className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                            <RehostPhotosPanel refreshKey={inventoryVersion} onDone={catalog.refresh} />
                             <ProductEditor
                                 target={target}
                                 onSave={catalog.saveProduct}

@@ -67,6 +67,44 @@ export async function compressImageFile(file, maxSide = 1600) {
     return { error: `"${file.name}" is too large to upload, even after compression.` };
 }
 
+function loadRemoteImage(url) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        // The photo is drawn onto a canvas, which only works when the other site allows it (CORS).
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('could not be downloaded'));
+        img.src = url;
+    });
+}
+
+/**
+ * Download a photo from another website and re-encode it like an upload.
+ * Returns { dataUrl } or { error }.
+ */
+export async function compressImageUrl(url, maxSide = 1600) {
+    let img;
+    try {
+        img = await loadRemoteImage(url);
+    } catch (err) {
+        return { error: err.message };
+    }
+    for (const [side, type, quality] of [
+        [maxSide, 'image/webp', 0.82],
+        [maxSide, 'image/jpeg', 0.82],
+        [Math.round(maxSide * 0.75), 'image/jpeg', 0.75],
+    ]) {
+        let dataUrl;
+        try {
+            dataUrl = encode(img, side, type, quality);
+        } catch {
+            return { error: 'is blocked by its website' };
+        }
+        if (dataUrl.startsWith(`data:${type};base64,`) && dataUrl.length <= TARGET_BASE64_CHARS) return { dataUrl };
+    }
+    return { error: 'is too large' };
+}
+
 /** Compress several files; returns { images: string[], errors: string[] }. */
 export async function compressImageFiles(files, maxSide = 1600) {
     const images = [];
